@@ -16,14 +16,24 @@ const SCRIPTS_DIR = dirname(fileURLToPath(import.meta.url));
 const SITE_ROOT = resolve(SCRIPTS_DIR, "..");
 const DOCS_DIR = resolve(SITE_ROOT, "src/content/docs");
 
+const TRACKED_RELEASE_LINES = [
+  ["README.md", /Latest tracked release in this site: `([^`]+)`/],
+  ["README.ja.md", /このサイトが追従している最新リリース: `([^`]+)`/],
+];
+
+async function bundledWasmVersion() {
+  const { version } = JSON.parse(
+    await readFile(resolve(SITE_ROOT, "public/wasm/package.json"), "utf-8")
+  );
+  expect(version, "public/wasm/package.json に version がない").toMatch(
+    /^\d+\.\d+\.\d+/
+  );
+  return version;
+}
+
 describe("docs の keroway/timeline-dsl@<ref>", () => {
   it("すべて同梱 WASM の版 (v<version>) と一致している", async () => {
-    const { version } = JSON.parse(
-      await readFile(resolve(SITE_ROOT, "public/wasm/package.json"), "utf-8")
-    );
-    expect(version, "public/wasm/package.json に version がない").toMatch(
-      /^\d+\.\d+\.\d+/
-    );
+    const version = await bundledWasmVersion();
 
     const entries = await readdir(DOCS_DIR, {
       recursive: true,
@@ -52,4 +62,21 @@ describe("docs の keroway/timeline-dsl@<ref>", () => {
     const expected = `v${version}`;
     expect(refs.filter(({ ref }) => ref !== expected)).toEqual([]);
   });
+});
+
+/**
+ * README の「追従している最新リリース」も同じ版を指すことを検査する (#911)。
+ * 行が見つからない場合も失敗にする（文言変更による取りこぼしを黙って通さない）。
+ */
+describe("README の「追従している最新リリース」", () => {
+  it.each(TRACKED_RELEASE_LINES)(
+    "%s が同梱 WASM の版 (v<version>) と一致している",
+    async (file, pattern) => {
+      const version = await bundledWasmVersion();
+      const readme = await readFile(resolve(SITE_ROOT, "..", file), "utf-8");
+      const tracked = readme.match(pattern)?.[1];
+      expect(tracked, `${file} に該当行が見つからない`).toBeTruthy();
+      expect(tracked).toBe(`v${version}`);
+    }
+  );
 });
