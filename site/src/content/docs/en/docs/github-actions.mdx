@@ -61,6 +61,8 @@ The tag in `uses:` pins the action definition. The version of the tdsl CLI that 
 
 ### Example: Artifact changed .tdsl files as SVG previews on PRs
 
+The action's `file` input takes a single file. Output the list of changed `.tdsl` files as a JSON array and render them one at a time with `matrix`.
+
 ```yaml
 name: TDSL Preview
 
@@ -68,25 +70,55 @@ on:
   pull_request:
     paths: ["**/*.tdsl"]
 
+permissions:
+  contents: read
+
 jobs:
-  preview:
+  changed:
     runs-on: ubuntu-latest
+    outputs:
+      files: ${{ steps.changed.outputs.files }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
+      - name: List changed .tdsl files
+        id: changed
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          files=$(git diff --name-only -z --diff-filter=d "origin/$BASE_REF...HEAD" -- '*.tdsl' \
+            | jq -Rsc 'split("\u0000") | map(select(length > 0))')
+          echo "files=$files" >> "$GITHUB_OUTPUT"
+
+  preview:
+    needs: changed
+    if: needs.changed.outputs.files != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        file: ${{ fromJSON(needs.changed.outputs.files) }}
+    steps:
+      - uses: actions/checkout@v4
+
       - uses: keroway/timeline-dsl@v3.0.1
+        id: render
         with:
-          file: examples/china_dynasties.tdsl
+          file: ${{ matrix.file }}
           format: svg
           offline: "true"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: tdsl-preview
-          path: "*.svg"
+          name: tdsl-preview-${{ strategy.job-index }}
+          path: ${{ steps.render.outputs.output_path }}
 ```
+
+- `--diff-filter=d` excludes deleted files. For a PR that only deletes files, the list becomes `[]` and the `preview` job does not run.
+- The branch name is passed through `env:`. Expanding `${{ github.base_ref }}` directly inside `run:` would let the branch name be interpreted as shell syntax.
+- The artifact name is different for each `matrix` job. Uploading more than once under the same name fails.
 
 ### Example: Deploy interactive HTML to GitHub Pages
 
