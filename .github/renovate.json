@@ -10,6 +10,14 @@
   ],
   "packageRules": [
     {
+      "description": "pnpm の 4320 分 cooldown と同期し、未成熟の候補による lockfile 生成失敗を防ぐ (#915)。関連パッケージの公開時差には 30 分の余裕を持たせる",
+      "matchDatasources": ["npm"],
+      "minimumReleaseAge": "3 days",
+      "minimumReleaseAgeBuffer": "30 minutes",
+      "minimumReleaseAgeBehaviour": "timestamp-required",
+      "internalChecksFilter": "strict"
+    },
+    {
       "description": "@lhci/cli 0.16 は lighthouse 13.6 > puppeteer-core 25.16 > chromium-bidi 157.0.8090-0 を引き込み、pnpm の trustPolicy(no-downgrade) が解決を拒否する。chromium-bidi が trust 証跡付きで再公開されるまで 0.15.x に据え置く",
       "matchManagers": ["npm"],
       "matchPackageNames": ["@lhci/cli"],
