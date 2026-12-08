@@ -14,9 +14,6 @@ overrides:
   postcss: 8.5.34
   body-parser: 1.20.9
   # osv-scanner 検出分（2026-08-09、#573）。いずれも devDependency 経由でビルド成果物には載らない。
-  # GHSA-mh99-v99m-4gvg / GHSA-rgw5-rvv9-x895 (brace-expansion ReDoS)
-  #   — @lhci/cli > chrome-launcher > rimraf > glob > minimatch 経由。
-  brace-expansion: 1.1.22
   # GHSA-22jq-vg5j-6vgg / GHSA-4xrf-jv44-h6hh / GHSA-mwp4-54f8-5fhr (ip-address)
   #   — @lhci/cli / lighthouse > puppeteer-core > proxy-agent > socks 経由。
   ip-address: 10.7.7
@@ -54,6 +51,12 @@ overrides:
   zod: ">=4.6.6 <5"
   # GHSA-qxg6-89mg-rqv8 / GHSA-xp26-3454-mjgp (@vitest/mocker) — vitest 経由の devDependency。パッチレベル修正。
   "@vitest/mocker": 4.1.12
+  # GHSA-c6wh-w8c3-cv3g (glob <14.0.6, #920) — @lhci/cli > chrome-launcher 0.13 > rimraf 3 > glob 7 経由。
+  #   rimraf 3 は glob 14 の API に対応しないため、rimraf に依存しない chrome-launcher 1.x に上げて経路ごと除く。
+  #   @lhci/cli が使うのは Launcher.getInstallations() のみ。
+  chrome-launcher: ">=1.2.3 <2"
+  # GHSA-3924-r96c-gp9w (minimatch、#920) — lighthouse > @sentry/node > glob 14 経由の devDependency。
+  "minimatch@11": ">=11.0.10 <12"
 
 patchedDependencies:
   undici@7.30.2: patches/undici@7.30.2.patch
@@ -73,7 +76,6 @@ minimumReleaseAgeExclude:
     # Renovate security update: ip-address@10.5.1 || 10.7.1
     ip-address@10.5.1 || 10.7.1,
     # osv-scanner 検出分の即時修正（#742）
-    brace-expansion@1.1.21,
     compression@1.8.2,
     proxy-addr@2.0.8,
     source-map-js@1.2.2,
