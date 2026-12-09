@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
 import type { SyncInitInput } from "../../public/wasm/tdsl_wasm";
+import { parseDiagnostics, type TdslDiagnostic } from "./tdsl-wasm";
 
 /** Render options wrapping WASM's JsRenderOptions class. */
 export interface SvgRenderOptions {
@@ -26,6 +27,7 @@ type WasmModule = {
     opts: WasmRenderOptions
   ) => string;
   JsRenderOptions: new () => WasmRenderOptions;
+  check_source: (source: string) => string;
 };
 
 type WasmRenderOptions = {
@@ -55,6 +57,12 @@ async function ensureInit(): Promise<WasmModule> {
 
   cachedModule = mod;
   return mod;
+}
+
+/** Diagnose a Timeline DSL source string (Node.js / build-time only). */
+export async function checkSource(source: string): Promise<TdslDiagnostic[]> {
+  const mod = await ensureInit();
+  return parseDiagnostics(mod.check_source(source));
 }
 
 /**
