@@ -288,4 +288,48 @@ describe("initA11yMenu", () => {
     expect(root.getAttribute("data-a11y-text-size")).toBe("large");
     expect(root.getAttribute("data-a11y-contrast")).toBe("high");
   });
+
+  it("2 組あるとき、片方の変更がもう片方のフォームに反映され、後続の変更で失われない", () => {
+    localStorage.clear();
+    const set = (id: string) => `
+      <button class="a11y-toggle" data-menu-id="${id}"></button>
+      <div id="${id}" hidden>
+        <input type="checkbox" data-a11y-high-contrast />
+        <select data-a11y-text-size>
+          <option value="normal">normal</option>
+          <option value="large">large</option>
+        </select>
+      </div>
+    `;
+    document.body.innerHTML = set("first") + set("second");
+    for (const id of ["first", "second"]) {
+      initA11yMenu({
+        toggleSelector: `.a11y-toggle[data-menu-id="${id}"]`,
+        menuId: id,
+      });
+    }
+
+    const firstSize = mustQuery<HTMLSelectElement>(
+      mustGetById("first"),
+      "[data-a11y-text-size]"
+    );
+    firstSize.value = "large";
+    firstSize.dispatchEvent(new Event("change"));
+
+    const second = mustGetById("second");
+    expect(
+      mustQuery<HTMLSelectElement>(second, "[data-a11y-text-size]").value
+    ).toBe("large");
+
+    const contrast = mustQuery<HTMLInputElement>(
+      second,
+      "[data-a11y-high-contrast]"
+    );
+    contrast.checked = true;
+    contrast.dispatchEvent(new Event("change"));
+
+    expect(document.documentElement.getAttribute("data-a11y-text-size")).toBe(
+      "large"
+    );
+  });
 });

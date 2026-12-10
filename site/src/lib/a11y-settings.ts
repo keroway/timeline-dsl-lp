@@ -16,6 +16,8 @@ export interface A11ySettings {
 
 export const SETTINGS_KEY = "tdsl-a11y-settings";
 
+const SETTINGS_CHANGE_EVENT = "tdsl:a11y-settings-change";
+
 const VALID_TEXT_SIZES: A11yTextSize[] = [
   "normal",
   "large",
@@ -198,6 +200,20 @@ export function initA11yMenu({
   applySettings(currentSettings);
   syncForm(currentSettings);
 
+  // 同じページに複数のメニューがあるとき、片方の変更をもう片方の状態とフォームへ反映する。
+  document.addEventListener(SETTINGS_CHANGE_EVENT, (e) => {
+    currentSettings = (e as CustomEvent<A11ySettings>).detail;
+    syncForm(currentSettings);
+  });
+
+  function commit(next: A11ySettings) {
+    saveSettings(next);
+    applySettings(next);
+    document.dispatchEvent(
+      new CustomEvent<A11ySettings>(SETTINGS_CHANGE_EVENT, { detail: next })
+    );
+  }
+
   toggle.addEventListener("click", () => {
     const expanded = toggle.getAttribute("aria-expanded") === "true";
     if (expanded) closeMenu();
@@ -207,6 +223,8 @@ export function initA11yMenu({
   menu.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
       e.stopPropagation();
+      // 親が popover（Docs のモバイルドロワー）の場合に、まとめて閉じないようにする。
+      e.preventDefault();
       closeMenu();
       return;
     }
@@ -256,9 +274,7 @@ export function initA11yMenu({
     input?.addEventListener("change", () => {
       const prev = currentSettings;
       const next: A11ySettings = { ...prev, [key]: input.checked };
-      currentSettings = next;
-      saveSettings(next);
-      applySettings(next);
+      commit(next);
       if (prev[key] !== next[key]) {
         announce(menu, getMessage(next));
       }
@@ -287,9 +303,7 @@ export function initA11yMenu({
       ? textSizeInput.value
       : "normal";
     const next = { ...prev, textSize: newSize };
-    currentSettings = next;
-    saveSettings(next);
-    applySettings(next);
+    commit(next);
     if (prev.textSize !== next.textSize) {
       announce(menu, msgs.textSize(next.textSize));
     }

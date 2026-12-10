@@ -37,6 +37,7 @@ const baseUrl = normalizeBaseUrl(
 await smokeA11y(baseUrl);
 await smokeMobileNav(baseUrl);
 await smokeA11yMenu(baseUrl);
+await smokeDocsDrawerMenu(baseUrl);
 
 async function smokeA11y(rootUrl) {
   const { chromium } = await importPlaywright();
@@ -257,6 +258,67 @@ async function smokeA11yMenu(rootUrl) {
     console.log(
       "a11y smoke: a11y settings toggle — aria-expanded / aria-controls / aria-haspopup consistency pass. ✓"
     );
+  } finally {
+    await browser.close();
+  }
+}
+
+// #928: Docs はアクセシビリティ設定と言語切替をヘッダーとモバイルドロワーの 2 箇所に描画する。
+// モバイル幅で見えるドロワー内の両ボタンが実際に動くことを ja / en で確認する。
+async function smokeDocsDrawerMenu(rootUrl) {
+  const { chromium } = await importPlaywright();
+  const browser = await chromium.launch();
+
+  try {
+    for (const [path, targetPath] of [
+      ["/docs/faq/", "/en/docs/faq/"],
+      ["/en/docs/faq/", "/docs/faq/"],
+    ]) {
+      const context = await browser.newContext({
+        viewport: { width: 375, height: 812 },
+      });
+      try {
+        const page = await context.newPage();
+        await page.goto(`${rootUrl}${path}`, { waitUntil: "networkidle" });
+        await page.locator("button.sl-menu-button").click();
+
+        const drawer = page.locator(".mobile-preferences");
+        const toggle = drawer.locator(".a11y-toggle");
+        await toggle.click();
+        const menuId = await toggle.getAttribute("aria-controls");
+        const panel = page.locator(`[id="${menuId}"]`);
+        if (!(await panel.isVisible())) {
+          throw new Error(
+            `docs drawer ${path}: a11y panel should open from the drawer toggle`
+          );
+        }
+        // ドロワー内でパネルが画面外へはみ出すと操作できない。
+        const box = await panel.boundingBox();
+        if (!box || box.x < 0 || box.x + box.width > 375) {
+          throw new Error(
+            `docs drawer ${path}: a11y panel is outside the viewport (x=${box?.x}, width=${box?.width})`
+          );
+        }
+        await panel.locator("[data-a11y-high-contrast]").check();
+        const contrast = await page
+          .locator("html")
+          .getAttribute("data-a11y-contrast");
+        if (contrast !== "high") {
+          throw new Error(
+            `docs drawer ${path}: high contrast should apply (got ${contrast})`
+          );
+        }
+        await page.keyboard.press("Escape");
+
+        await drawer.locator(".docs-lang-toggle").click();
+        await page.waitForURL(`${rootUrl}${targetPath}`);
+        console.log(
+          `a11y smoke: ${path} [375px] drawer a11y settings and language toggle work. ✓`
+        );
+      } finally {
+        await context.close();
+      }
+    }
   } finally {
     await browser.close();
   }

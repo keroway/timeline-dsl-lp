@@ -13,8 +13,11 @@
 import config from "virtual:starlight/user-config";
 import { Icon } from "@astrojs/starlight/components";
 import { getT, resolveLocale } from "../i18n/index";
+import { nextInstanceId } from "../lib/instance-id";
 import A11yMenuPanel from "./A11yMenuPanel.astro";
 
+// Starlight はこの override をヘッダーとモバイルメニュー下部の 2 箇所に描画する。
+const menuId = nextInstanceId(Astro.locals, "docs-a11y-menu");
 const links = config.social ?? [];
 const locale = resolveLocale(Astro);
 const t = getT(locale);
@@ -37,7 +40,7 @@ const targetLocaleLabel = locale === "ja" ? "EN" : "JP";
     type="button"
     aria-label={t("nav.lang_toggle.aria_label")}>{targetLocaleLabel}</button
   >
-  <A11yMenuPanel menuId="docs-a11y-menu" locale={locale} langToggleSelector=".docs-lang-toggle" />
+  <A11yMenuPanel menuId={menuId} locale={locale} langToggleSelector=".docs-lang-toggle" />
 </div>
 
 <style>
@@ -68,6 +71,14 @@ const targetLocaleLabel = locale === "ja" ? "EN" : "JP";
     --a11y-menu-border-top: 1px solid var(--sl-color-gray-5);
     --a11y-menu-radius: 6px;
     --a11y-menu-z: 200;
+  }
+
+  /* モバイルドロワー下部では、右端揃え・下向きだとパネルが画面外へ出る (#928)。 */
+  :global(.mobile-preferences) .a11y-wrap {
+    --a11y-menu-top: auto;
+    --a11y-menu-bottom: calc(100% + 0.5rem);
+    --a11y-menu-left: 0;
+    --a11y-menu-right: auto;
   }
 
   .docs-lang-toggle {
