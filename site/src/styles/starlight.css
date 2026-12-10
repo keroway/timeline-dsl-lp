@@ -84,18 +84,23 @@
  * 適用する方式のため、Starlight（--sl-text-* が rem 基準）には効かない。
  * ここでは Docs 側だけ root font-size をスケールし、rem 基準の --sl-text-* 全体を
  * 一律拡大することで同等の効果を得る。
+ * tokens.css の --font-size-base（--text-* の基準）も rem 指定で拡大されるため、
+ * root の拡大と掛け合わされないよう 1rem に戻す（#929）。
  * ------------------------------------------------------------------------- */
 :root[data-a11y-text-size="large"] {
+  --font-size-base: 1rem;
   font-size: 125%;
 }
 
 :root[data-a11y-text-size="extra-large"] {
+  --font-size-base: 1rem;
   font-size: 150%;
 }
 
 :root[data-a11y-text-size="xx-large"] {
   /* Starlight はサイドバー幅等が rem 固定のため、LP と同じ 200% だと横スクロールが
      発生しやすい。Docs では上限を 180% に緩めて崩れを防ぐ。 */
+  --font-size-base: 1rem;
   font-size: 180%;
 }
 
