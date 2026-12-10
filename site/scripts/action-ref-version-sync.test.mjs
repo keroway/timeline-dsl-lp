@@ -21,6 +21,11 @@ const TRACKED_RELEASE_LINES = [
   ["README.ja.md", /このサイトが追従している最新リリース: `([^`]+)`/],
 ];
 
+const TECH_STACK_WASM_LINES = [
+  ["README.md", /Vendored `@keroway\/tdsl-wasm` (\d+\.\d+\.\d+)/],
+  ["README.ja.md", /vendoring した `@keroway\/tdsl-wasm` (\d+\.\d+\.\d+)/],
+];
+
 async function bundledWasmVersion() {
   const { version } = JSON.parse(
     await readFile(resolve(SITE_ROOT, "public/wasm/package.json"), "utf-8")
@@ -77,6 +82,20 @@ describe("README の「追従している最新リリース」", () => {
       const tracked = readme.match(pattern)?.[1];
       expect(tracked, `${file} に該当行が見つからない`).toBeTruthy();
       expect(tracked).toBe(`v${version}`);
+    }
+  );
+});
+
+/** README の Tech stack 表にある vendoring WASM の版も検査する (#933)。 */
+describe("README の Tech stack 表の @keroway/tdsl-wasm", () => {
+  it.each(TECH_STACK_WASM_LINES)(
+    "%s が同梱 WASM の版と一致している",
+    async (file, pattern) => {
+      const version = await bundledWasmVersion();
+      const readme = await readFile(resolve(SITE_ROOT, "..", file), "utf-8");
+      const listed = readme.match(pattern)?.[1];
+      expect(listed, `${file} に該当行が見つからない`).toBeTruthy();
+      expect(listed).toBe(version);
     }
   );
 });
