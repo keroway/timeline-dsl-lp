@@ -20,12 +20,10 @@ export function initLangToggle({
   buttonSelector,
   currentLocale,
 }: InitOpts): void {
-  const button = document.querySelector<HTMLButtonElement>(buttonSelector);
-  if (!button) return;
-
+  const buttons = document.querySelectorAll<HTMLButtonElement>(buttonSelector);
   const targetLocale = currentLocale === "ja" ? "en" : "ja";
 
-  button.addEventListener("click", () => {
+  const switchLocale = () => {
     const currentPath = window.location.pathname;
     const { search, hash } = window.location;
 
@@ -55,5 +53,9 @@ export function initLangToggle({
     }
 
     window.location.assign(`${targetPath}${search}${hash}`);
-  });
+  };
+
+  for (const button of buttons) {
+    button.addEventListener("click", switchLocale);
+  }
 }

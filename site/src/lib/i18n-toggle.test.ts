@@ -39,6 +39,18 @@ describe("initLangToggle", () => {
     ).not.toThrow();
   });
 
+  it("同じセレクタのボタンが複数あるときは全てにリスナーを登録する", () => {
+    setLocation("/docs/faq/");
+    document.body.innerHTML = `<button class="lang"></button><button class="lang"></button>`;
+
+    initLangToggle({ buttonSelector: ".lang", currentLocale: "ja" });
+    const buttons = document.querySelectorAll<HTMLButtonElement>(".lang");
+    buttons[1].click();
+
+    expect(assignMock).toHaveBeenCalledTimes(1);
+    expect(assignMock).toHaveBeenCalledWith("/en/docs/faq/");
+  });
+
   it("ja→en: LOCALE_KEY に en を保存し /en プレフィックス付き URL へ遷移する", () => {
     setLocation("/");
     const button = mountButton();

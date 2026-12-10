@@ -109,7 +109,9 @@ const t = getT(locale);
   .a11y-menu {
     position: absolute;
     top: var(--a11y-menu-top, 100%);
-    right: 0;
+    bottom: var(--a11y-menu-bottom, auto);
+    left: var(--a11y-menu-left, auto);
+    right: var(--a11y-menu-right, 0);
     width: min(320px, 90vw);
     max-height: calc(100vh - 5rem);
     overflow-y: auto;
@@ -195,23 +197,30 @@ const t = getT(locale);
     "xx-large": "a11y.text_size.xx_large",
   };
 
-  const toggle = document.querySelector<HTMLButtonElement>(".a11y-toggle");
-  const menuId = toggle?.dataset.menuId ?? "a11y-menu";
-  const langSelector = toggle?.dataset.langSelector ?? ".lang-toggle";
-
-  initA11yMenu({
-    toggleSelector: ".a11y-toggle",
-    menuId,
-    messages: {
-      reducedMotion: {
-        on: t("a11y.live.reduced_motion_on"),
-        off: t("a11y.live.reduced_motion_off"),
-      },
-      highContrast: { on: t("a11y.live.high_contrast_on"), off: t("a11y.live.high_contrast_off") },
-      textSpacing: { on: t("a11y.live.text_spacing_on"), off: t("a11y.live.text_spacing_off") },
-      textSize: (size: A11yTextSize) =>
-        interpolate(t("a11y.live.text_size"), { size: t(TEXT_SIZE_KEYS[size]) }),
+  const messages = {
+    reducedMotion: {
+      on: t("a11y.live.reduced_motion_on"),
+      off: t("a11y.live.reduced_motion_off"),
     },
-  });
-  initLangToggle({ buttonSelector: langSelector, currentLocale: locale });
+    highContrast: { on: t("a11y.live.high_contrast_on"), off: t("a11y.live.high_contrast_off") },
+    textSpacing: { on: t("a11y.live.text_spacing_on"), off: t("a11y.live.text_spacing_off") },
+    textSize: (size: A11yTextSize) =>
+      interpolate(t("a11y.live.text_size"), { size: t(TEXT_SIZE_KEYS[size]) }),
+  };
+
+  // Docs ではヘッダーとモバイルメニュー下部の 2 組が描画されるため、全組を初期化する (#928)。
+  const langSelectors = new Set<string>();
+  for (const toggle of document.querySelectorAll<HTMLButtonElement>(".a11y-toggle")) {
+    const menuId = toggle.dataset.menuId ?? "a11y-menu";
+    initA11yMenu({
+      toggleSelector: `.a11y-toggle[data-menu-id="${menuId}"]`,
+      menuId,
+      messages,
+    });
+    langSelectors.add(toggle.dataset.langSelector ?? ".lang-toggle");
+  }
+  // 同じセレクタを 2 回初期化するとリスナーが二重登録されるので、重複を除いてから呼ぶ。
+  for (const buttonSelector of langSelectors) {
+    initLangToggle({ buttonSelector, currentLocale: locale });
+  }
 </script>
