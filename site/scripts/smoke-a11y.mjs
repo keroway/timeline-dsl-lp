@@ -38,6 +38,7 @@ await smokeA11y(baseUrl);
 await smokeMobileNav(baseUrl);
 await smokeA11yMenu(baseUrl);
 await smokeDocsDrawerMenu(baseUrl);
+await smokeDocsTextScale(baseUrl);
 
 async function smokeA11y(rootUrl) {
   const { chromium } = await importPlaywright();
@@ -319,6 +320,62 @@ async function smokeDocsDrawerMenu(rootUrl) {
         await context.close();
       }
     }
+  } finally {
+    await browser.close();
+  }
+}
+
+// #929: Docs は root font-size の拡大だけで文字サイズ設定を反映する。--text-* を使う部品が
+// 本文との比率を保つ (二重に拡大されない) ことを、全サイズで確認する。
+async function smokeDocsTextScale(rootUrl) {
+  const { chromium } = await importPlaywright();
+  const browser = await chromium.launch();
+
+  try {
+    const ratios = [];
+    for (const textSize of ["normal", "large", "extra-large", "xx-large"]) {
+      const context = await browser.newContext();
+      try {
+        await context.addInitScript((size) => {
+          localStorage.setItem(
+            "tdsl-a11y-settings",
+            JSON.stringify({ textSize: size })
+          );
+        }, textSize);
+        const page = await context.newPage();
+        await page.goto(`${rootUrl}/docs/faq/`, { waitUntil: "networkidle" });
+        const { applied, ratio } = await page.evaluate(() => {
+          const sizeOf = (selector) =>
+            Number.parseFloat(
+              getComputedStyle(document.querySelector(selector)).fontSize
+            );
+          return {
+            applied: document.documentElement.dataset.a11yTextSize,
+            ratio: sizeOf(".footer-inner") / sizeOf(".sl-markdown-content p"),
+          };
+        });
+        if (applied !== textSize) {
+          throw new Error(
+            `docs text scale: expected data-a11y-text-size=${textSize}, got ${applied}`
+          );
+        }
+        ratios.push({ textSize, ratio });
+      } finally {
+        await context.close();
+      }
+    }
+
+    const [normal, ...scaled] = ratios;
+    for (const { textSize, ratio } of scaled) {
+      if (Math.abs(ratio - normal.ratio) > 0.01) {
+        throw new Error(
+          `docs text scale: footer/body ratio at ${textSize} is ${ratio.toFixed(3)}, expected ${normal.ratio.toFixed(3)} (normal)`
+        );
+      }
+    }
+    console.log(
+      "a11y smoke: docs footer keeps its ratio to body text at every text size. ✓"
+    );
   } finally {
     await browser.close();
   }
