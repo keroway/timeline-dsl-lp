@@ -2,13 +2,13 @@
 
 [English README →](./README.md)
 
-[![Astro](https://img.shields.io/badge/Astro-7.2.8-BC52EE?logo=astro&logoColor=white)](https://astro.build/)
-[![Starlight](https://img.shields.io/badge/Starlight-0.41.3-5A45FF)](https://starlight.astro.build/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![pnpm](https://img.shields.io/badge/pnpm-12.4.1-F69220?logo=pnpm&logoColor=white)](https://pnpm.io/)
-[![Node.js](https://img.shields.io/badge/Node.js-26-5FA04E?logo=nodedotjs&logoColor=white)](https://nodejs.org/)
+[![Astro](https://img.shields.io/badge/Astro-BC52EE?logo=astro&logoColor=white)](https://astro.build/)
+[![Starlight](https://img.shields.io/badge/Starlight-5A45FF)](https://starlight.astro.build/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![pnpm](https://img.shields.io/badge/pnpm-F69220?logo=pnpm&logoColor=white)](https://pnpm.io/)
+[![Node.js](https://img.shields.io/badge/Node.js-5FA04E?logo=nodedotjs&logoColor=white)](https://nodejs.org/)
 [![Cloudflare Pages](https://img.shields.io/badge/Cloudflare%20Pages-deployed-F38020?logo=cloudflare&logoColor=white)](https://pages.cloudflare.com/)
-[![Vitest](https://img.shields.io/badge/Vitest-4.1-6E9F18?logo=vitest&logoColor=white)](https://vitest.dev/)
+[![Vitest](https://img.shields.io/badge/Vitest-6E9F18?logo=vitest&logoColor=white)](https://vitest.dev/)
 [![Lighthouse CI](https://img.shields.io/badge/Lighthouse%20CI-enabled-F44B21?logo=lighthouse&logoColor=white)](https://github.com/GoogleChrome/lighthouse-ci)
 
 公開リポジトリになった [Timeline DSL](https://github.com/keroway/timeline-dsl) の LP / ドキュメントサイトです。Timeline DSL は、年表をテキストで定義し、Wikidata 由来のデータを取り込み、HTML / SVG / PNG / PDF にレンダリングする Rust 製 DSL コンパイラです。
@@ -23,10 +23,10 @@
 
 | 領域 | スタック | 補足 |
 | --- | --- | --- |
-| サイトフレームワーク | Astro 7 + Starlight 0.41 | LP、Docs、Changelog、Gallery、Showcase、Playground を静的生成します。 |
+| サイトフレームワーク | Astro 7 + Starlight | LP、Docs、Changelog、Gallery、Showcase、Playground を静的生成します。 |
 | 言語 / ランタイム | TypeScript 6、Node.js 26、pnpm 12 | すべてのコマンドは `site/` 配下で実行します。 |
 | スタイリング | Astro コンポーネント + CSS トークン | デザイントークンは `site/src/styles/tokens.css` に集約。色の直書きは避けます。 |
-| Playground | vendoring した `@keroway/tdsl-wasm` 3.0.0 | ブラウザ内検証と SVG レンダリングは `site/src/lib/tdsl-wasm.ts` 経由に統一します。 |
+| Playground | vendoring した `@keroway/tdsl-wasm` 3.0.1 | ブラウザ内検証と SVG レンダリングは `site/src/lib/tdsl-wasm.ts` 経由に統一します。 |
 | 検索 | build 時に生成する Pagefind | サイト全体検索ダイアログで利用します。 |
 | 品質管理 | `astro check`、Vitest、Biome、Prettier、axe-core、Playwright、Lighthouse CI | `pnpm build` が最低限の CI ゲート。SEO / i18n / a11y / Playground の smoke も用意しています。 |
 | ホスティング | Cloudflare Pages | GitHub integration が `site/` を root として `dist/` を公開します。 |
