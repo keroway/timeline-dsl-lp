@@ -87,3 +87,41 @@ describe(":root[data-theme] の色トークンが既存ブロックと一致す�
     expect(forced).toEqual(darkHc);
   });
 });
+
+function contrastRatio(a: string, b: string): number {
+  const [hi, lo] = [a, b]
+    .map((hex) => {
+      const [r, g, bl] = [1, 3, 5].map((i) => {
+        const c = Number.parseInt(hex.slice(i, i + 2), 16) / 255;
+        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+    })
+    .sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+describe("skip link の前景色（#932）", () => {
+  const layout = readFileSync(
+    fileURLToPath(new URL("../layouts/BaseLayout.astro", import.meta.url)),
+    "utf8"
+  );
+
+  it("文字色にテーマ追従の --color-on-accent を使う", () => {
+    expect(extractBlock(".skip-link {", layout)).toMatch(
+      /\scolor:\s*var\(--color-on-accent[,)]/
+    );
+  });
+
+  it.each([
+    [':root[data-theme="light"] {'],
+    [':root[data-theme="dark"] {'],
+    [':root[data-theme="light"][data-a11y-contrast="high"] {'],
+    [':root[data-theme="dark"][data-a11y-contrast="high"] {'],
+  ])("%s で accent 背景に対し AA (4.5:1) 以上", (selector) => {
+    const values = readValues(extractBlock(selector));
+    expect(
+      contrastRatio(values["--color-on-accent"], values["--color-accent"])
+    ).toBeGreaterThanOrEqual(4.5);
+  });
+});
