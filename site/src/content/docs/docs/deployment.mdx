@@ -5,7 +5,7 @@ description: このドキュメントサイトを Cloudflare Pages で公開す�
 
 このページは、Timeline DSL 本体やこのドキュメントサイトを保守する開発者向けです。`.tdsl` ファイルを使って年表を作る利用者向けの手順ではありません。
 
-このドキュメントサイトは Cloudflare Pages の GitHub integration で公開します。GitHub Actions は CI として `pnpm build` を確認し、公開と Preview URL の作成は Cloudflare Pages に任せます。
+このドキュメントサイトは Cloudflare Pages の GitHub integration で公開します。GitHub Actions は CI として `pnpm build` に加え、lint / format:check / unit test / bundle size / smoke / a11y / visual regression / Lighthouse CI を確認します（ゲートの詳細は[コントリビューター向け](/docs/contributing/)を参照）。公開と Preview URL の作成は Cloudflare Pages に任せます。
 
 ## 前提
 
@@ -51,7 +51,7 @@ PLAYGROUND_BASE_URL="https://<preview>.pages.dev" pnpm smoke:playground
 
 `smoke:playground` は `/playground/`、`/wasm/tdsl_wasm.js`、`/wasm/tdsl_wasm_bg.wasm` を HTTP で確認します。WASM asset の 404、`.wasm` の MIME type 不一致、未バージョン asset に対する強すぎる cache policy がある場合は失敗します。
 
-Playground の画面操作まで確認する場合は Playwright package と Chromium を利用できる環境で browser smoke を実行します。Playwright は CI/build の必須依存には含めません。スクリーンショットは生成せず、artifact として repo には残しません。
+Playground の画面操作まで確認する場合は Playwright package と Chromium を利用できる環境で browser smoke を実行します。CI（`Site build` workflow）は Chromium をインストールし、この browser smoke を含むブラウザ系ゲートを必須チェックとして実行します。Cloudflare Pages の build（`pnpm build`）では Playwright を使いません。この browser smoke はスクリーンショットを生成せず、artifact として repo には残しません。
 
 ```sh
 cd site
