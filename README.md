@@ -89,7 +89,7 @@ Baseline thresholds and their rationale:
 | Best practices | `error` | 0.90 | Catches console errors, insecure resources, and deprecated APIs introduced by future changes. |
 | SEO | `error` | 0.90 | The site lives or dies by discoverability; metadata/hreflang/JSON-LD regressions must fail CI. |
 
-Desktop preset is used (the docs site is primarily read on desktop, and it keeps the performance score stable). To raise a threshold or promote performance to `error`, edit the `assert.assertions` block in `site/lighthouserc.cjs`.
+Desktop preset is used (the docs site is primarily read on desktop, and it keeps the performance score stable). To change a threshold, edit the `assert.assertions` block in `site/lighthouserc.cjs`. If performance becomes unstable again, move it back to `warn` until it proves stable.
 
 ## WASM bundle
 

@@ -89,7 +89,7 @@ baseline 閾値と根拠:
 | Best practices | `error` | 0.90 | console エラー・安全でないリソース・非推奨 API の混入を検知する。 |
 | SEO | `error` | 0.90 | 発見性がサイトの生命線。metadata / hreflang / JSON-LD の劣化は CI で fail させる。 |
 
-Docs サイトはデスクトップ閲覧が主なため desktop preset を使い、performance スコアを安定させています。閾値の引き上げや performance の `error` 昇格は `site/lighthouserc.cjs` の `assert.assertions` を編集します。
+Docs サイトはデスクトップ閲覧が主なため desktop preset を使い、performance スコアを安定させています。閾値の変更は `site/lighthouserc.cjs` の `assert.assertions` を編集します。performance が再び不安定になった場合は一旦 `warn` に戻し、安定を確認してから改めて昇格させます。
 
 ## WASM bundle
 
