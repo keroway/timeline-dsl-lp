@@ -92,12 +92,12 @@ span dynasty -206..-9 "秦"
 **修正方法**: `<target_type>` は `span`・`event`・`event_range` のいずれかを指定してください（`to` の直後に置きます）。
 
 ```tdsl
-# 誤り（timeline は target_type として無効）
+// 誤り（timeline は target_type として無効）
 map wd.han_dynasty to timeline {
     lane han;
 }
 
-# 正しい
+// 正しい
 map wd.han_dynasty to span {
     lane han;
     start claim(P571).year;
@@ -274,10 +274,10 @@ span dynasty -206..-9 "秦（再掲）" { id: qin_2 }
 **修正方法**: ファイルの先頭に `timeline` ブロックを追加してください。
 
 ```tdsl
-timeline {
-  title: "私の年表"
-  unit: year
-  range: -500..2000
+timeline "私の年表" {
+  title "私の年表";
+  unit year;
+  range -500..2000;
 }
 ```
 
@@ -748,8 +748,8 @@ tdsl fetch Q7209 --lang ja
 
 ```tdsl
 span dynasty -206..-9 "秦" {
-  id: qin
-}
+  id "qin";
+};
 ```
 
 ### WARN: invalid_calendar_date — 無効なカレンダー日付
@@ -765,12 +765,12 @@ span dynasty -206..-9 "秦" {
 **修正方法**: 正しいカレンダー日付に修正してください。閏年は「4で割り切れる かつ（100で割り切れない または 400で割り切れる）」年です。`2000-02-29` は有効、`1900-02-29` は無効です。
 
 ```tdsl
-# 誤り（2月は最大29日まで。2024年は閏年だが30日は存在しない）
-event events 2024-02-30 "存在しない日付"
+// 誤り（2月は最大29日まで。2024年は閏年だが30日は存在しない）
+event events 2024-02-30 "存在しない日付" {};
 
-# 正しい
-event events 2024-02-29 "2024年は閏年"
-event events 2024-03-01 "3月1日"
+// 正しい
+event events 2024-02-29 "2024年は閏年" {};
+event events 2024-03-01 "3月1日" {};
 ```
 
 **備考**: パーサは日付の値域（月は 1〜12、日は 1〜31）のみを検証します。カレンダー上の実在確認（うるう年判定・月末日確認）は lint の責務です。月精度のみの指定（例: `2024-02`）は検証対象外です。
