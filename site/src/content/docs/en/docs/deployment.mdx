@@ -5,7 +5,7 @@ description: Developer instructions for publishing this documentation site on Cl
 
 This page is for developers who maintain Timeline DSL itself or this documentation site. It is not intended for users who create timelines using `.tdsl` files.
 
-This documentation site is published via Cloudflare Pages' GitHub integration. GitHub Actions serves as CI to verify `pnpm build`, while Cloudflare Pages handles publishing and creating Preview URLs.
+This documentation site is published via Cloudflare Pages' GitHub integration. GitHub Actions serves as CI to verify `pnpm build` plus lint, format:check, unit tests, bundle size, smoke tests, a11y, visual regression, and Lighthouse CI (see [For Contributors](/en/docs/contributing/) for details), while Cloudflare Pages handles publishing and creating Preview URLs.
 
 ## Prerequisites
 
@@ -51,7 +51,7 @@ PLAYGROUND_BASE_URL="https://<preview>.pages.dev" pnpm smoke:playground
 
 `smoke:playground` verifies `/playground/`, `/wasm/tdsl_wasm.js`, and `/wasm/tdsl_wasm_bg.wasm` over HTTP. It will fail if WASM assets return 404, if the `.wasm` MIME type is mismatched, or if an overly aggressive cache policy is applied to unversioned assets.
 
-To verify Playground screen interactions, run the browser smoke in an environment where the Playwright package and Chromium are available. Playwright is not included as a required build dependency. Screenshots are not generated and are not kept as artifacts in the repo.
+To verify Playground screen interactions, run the browser smoke in an environment where the Playwright package and Chromium are available. CI (the `Site build` workflow) installs Chromium and runs the browser gates, including this browser smoke, as part of a required check. The Cloudflare Pages build (`pnpm build`) does not use Playwright. This browser smoke does not generate screenshots, and none are kept as artifacts in the repo.
 
 ```sh
 cd site
