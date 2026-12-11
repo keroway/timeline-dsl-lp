@@ -12,7 +12,7 @@ import tdslGrammar from "./src/lib/tdsl.tmLanguage.json" with { type: "json" };
 const devServerPort = process.env.PORT ? Number(process.env.PORT) : 4321;
 
 export default defineConfig({
-  site: "https://timeline-dsl-lp.pages.dev",
+  site: "https://tdsl.keroway.com",
   // Starlight 0.42 までは integration 側で "where" を強制していたが 0.43 で外れ、
   // Astro 既定の "attribute" になると scoped style の詳細度が上がって
   // グローバル CSS との優先順位が変わる（showcase のフッター位置ずれ等）。従来どおり明示する。
@@ -89,7 +89,7 @@ export default defineConfig({
       plugins: [
         starlightLlmsTxt({
           projectName: "Timeline DSL",
-          // サイトの Cloudflare Pages 運用手順は Timeline DSL 自体の使い方ではないため、
+          // サイトのデプロイ手順は Timeline DSL 自体の使い方ではないため、
           // 要約版（llms-small.txt）からは除外する。
           exclude: ["docs/deployment", "en/docs/deployment"],
         }),

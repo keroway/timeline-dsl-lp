@@ -19,7 +19,7 @@
 - [ ] `pnpm format:check` — Biome format + Prettier フォーマットチェック
 - [ ] `pnpm smoke:playground` / `pnpm smoke:wasm` — Playground / WASM 変更時
 - [ ] `pnpm smoke:seo` / `pnpm smoke:i18n` — ページ追加・i18n 変更時
-- [ ] Cloudflare Pages の preview デプロイが Green
+- [ ] `Preview Deploy` が Green
 
 ## スクリーンショット
 

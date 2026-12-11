@@ -1,61 +1,39 @@
 ---
 title: Site Deployment
-description: Developer instructions for publishing this documentation site on Cloudflare Pages.
+description: Developer instructions for publishing this documentation site on Cloudflare Workers.
 ---
 
-This page is for developers who maintain Timeline DSL itself or this documentation site. It is not intended for users who create timelines using `.tdsl` files.
+This page is for developers who maintain Timeline DSL and this documentation site. It is not for users creating timelines with `.tdsl` files.
 
-This documentation site is published via Cloudflare Pages' GitHub integration. GitHub Actions serves as CI to verify `pnpm build` plus lint, format:check, unit tests, bundle size, smoke tests, a11y, visual regression, and Lighthouse CI (see [For Contributors](/en/docs/contributing/) for details), while Cloudflare Pages handles publishing and creating Preview URLs.
+GitHub Actions deploys this documentation site to Cloudflare Workers Static Assets. See [Contributing](/en/docs/contributing/) for the CI gates.
 
-## Prerequisites
+## When it runs
 
-The Cloudflare Pages project is named `timeline-dsl`, with `main` as the production branch.
+| Trigger          | Workflow                      | Destination              |
+| ---------------- | ----------------------------- | ------------------------ |
+| `pull_request`   | `preview` in `site-build.yml` | A preview URL per PR     |
+| `push` to `main` | `deploy.yml`                  | https://tdsl.keroway.com |
 
-Configure the Cloudflare Pages Build settings as follows.
+The configuration is `site/wrangler.jsonc`. The required GitHub Secrets are `CLOUDFLARE_API_TOKEN` (Editor on the Worker `timeline-dsl-lp`) and `CLOUDFLARE_ACCOUNT_ID`. Use `pnpm exec wrangler rollback` to return to the previous version.
 
-| Setting                | Value                |
-| ---------------------- | -------------------- |
-| Root directory         | `site`               |
-| Build command          | `pnpm build`         |
-| Build output directory | `dist`               |
-| Deploy command         | (no setting appears) |
+## Checking a preview
 
-The Cloudflare Pages build image automatically runs dependency installation. You can include `pnpm install --frozen-lockfile && pnpm build` in the build command and the build will succeed, but since install would run twice, use `pnpm build` only.
-
-If Deploy command is required, or if a deploy command for non-production branches is shown, you are looking at the Workers Builds settings screen. Workers Builds runs a Wrangler deploy command after the build command, but since this site operates as a static Pages site, do not use it.
-
-## Execution timing
-
-| Trigger             | Purpose                           | Pages branch |
-| ------------------- | --------------------------------- | ------------ |
-| `pull_request`      | Creates a preview deployment      | PR branch    |
-| `push` to `main`    | Production publish                | `main`       |
-| `release.published` | Not used as a deploy trigger      | -            |
-| `workflow_dispatch` | Manually re-run GitHub Actions CI | -            |
-
-For pull requests, both the GitHub Actions `Site build` workflow and the Cloudflare Pages preview deployment run separately.
-
-## Verifying previews
-
-The Cloudflare Pages Preview URL can be found from the PR's checks, Deployments, or the Cloudflare Pages dashboard.
-
-1. Open the Preview URL from the Cloudflare Pages check or Deployments on the PR.
-2. Verify that `/` displays correctly on the Preview URL.
-3. Verify that `/docs/` displays correctly on the Preview URL.
-4. For PRs that include Playground changes, run smoke tests against the Preview URL.
+1. Open the preview URL from the PR comment.
+2. Confirm that `/` and `/docs/` render.
+3. For PRs that touch Playground, run the smoke test against the preview URL.
 
 ```sh
 cd site
-PLAYGROUND_BASE_URL="https://<preview>.pages.dev" pnpm smoke:playground
+PLAYGROUND_BASE_URL="https://<preview>.workers.dev" pnpm smoke:playground
 ```
 
 `smoke:playground` verifies `/playground/`, `/wasm/tdsl_wasm.js`, and `/wasm/tdsl_wasm_bg.wasm` over HTTP. It will fail if WASM assets return 404, if the `.wasm` MIME type is mismatched, or if an overly aggressive cache policy is applied to unversioned assets.
 
-To verify Playground screen interactions, run the browser smoke in an environment where the Playwright package and Chromium are available. CI (the `Site build` workflow) installs Chromium and runs the browser gates, including this browser smoke, as part of a required check. The Cloudflare Pages build (`pnpm build`) does not use Playwright. This browser smoke does not generate screenshots, and none are kept as artifacts in the repo.
+To verify Playground screen interactions, run the browser smoke in an environment where the Playwright package and Chromium are available. CI (the `Site build` workflow) installs Chromium and runs the browser gates, including this browser smoke, as part of a required check. `pnpm build` in `deploy.yml` does not use Playwright. This browser smoke does not generate screenshots, and none are kept as artifacts in the repo.
 
 ```sh
 cd site
-PLAYGROUND_BASE_URL="https://<preview>.pages.dev" pnpm smoke:playground:browser
+PLAYGROUND_BASE_URL="https://<preview>.workers.dev" pnpm smoke:playground:browser
 ```
 
 The browser smoke verifies the following.
@@ -73,18 +51,6 @@ The Playground implementation maintains the following attributes for smoke testi
 | editor                | `data-smoke="playground-editor"`      |
 | preview container     | `data-smoke="playground-preview"`     |
 | diagnostics container | `data-smoke="playground-diagnostics"` |
-
-## Error handling
-
-If `Worker Name`, `Executing user deploy command: npx wrangler deploy`, or `Non-production branch deploy command` appears in the Cloudflare build log, the project was created as Workers Builds. Create a new Pages project in the Cloudflare dashboard and connect this repository via Pages' `Import an existing Git repository`.
-
-If you continue with Workers Builds, you will need Wrangler configuration and a deploy command for Workers Static Assets, but these are not needed for this LP/documentation site. `Missing file or directory: public/.assetsignore` is the result of Wrangler attempting additional setup for Workers/Astro, which is resolved by recreating as a Pages project.
-
-References:
-
-- [Cloudflare Pages build configuration](https://developers.cloudflare.com/pages/configuration/build-configuration/)
-- [Cloudflare Workers Builds configuration](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/)
-- [Cloudflare Pages preview deployments](https://developers.cloudflare.com/pages/configuration/preview-deployments/)
 
 ## Local verification
 
@@ -168,7 +134,7 @@ pnpm smoke:wasm
 pnpm build
 ```
 
-For updates that include Playground, also run `pnpm smoke:playground` against the local preview or Cloudflare Pages Preview.
+For updates that include Playground, also run `pnpm smoke:playground` against the local preview or the preview URL.
 
 When the version changes, also update the version in `uses:` on the "Validate in CI" page and the "Latest tracked release" line in the repository's `README.md` / `README.ja.md` to match `public/wasm/package.json` in the same PR (`pnpm test:unit` detects a mismatch).
 

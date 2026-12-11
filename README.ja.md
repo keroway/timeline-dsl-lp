@@ -7,15 +7,15 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![pnpm](https://img.shields.io/badge/pnpm-F69220?logo=pnpm&logoColor=white)](https://pnpm.io/)
 [![Node.js](https://img.shields.io/badge/Node.js-5FA04E?logo=nodedotjs&logoColor=white)](https://nodejs.org/)
-[![Cloudflare Pages](https://img.shields.io/badge/Cloudflare%20Pages-deployed-F38020?logo=cloudflare&logoColor=white)](https://pages.cloudflare.com/)
+[![Cloudflare Workers](https://img.shields.io/badge/Cloudflare%20Workers-deployed-F38020?logo=cloudflare&logoColor=white)](https://workers.cloudflare.com/)
 [![Vitest](https://img.shields.io/badge/Vitest-6E9F18?logo=vitest&logoColor=white)](https://vitest.dev/)
 [![Lighthouse CI](https://img.shields.io/badge/Lighthouse%20CI-enabled-F44B21?logo=lighthouse&logoColor=white)](https://github.com/GoogleChrome/lighthouse-ci)
 
 公開リポジトリになった [Timeline DSL](https://github.com/keroway/timeline-dsl) の LP / ドキュメントサイトです。Timeline DSL は、年表をテキストで定義し、Wikidata 由来のデータを取り込み、HTML / SVG / PNG / PDF にレンダリングする Rust 製 DSL コンパイラです。
 
-- Site: <https://timeline-dsl-lp.pages.dev>
+- Site: <https://tdsl.keroway.com>
 - Main repository: <https://github.com/keroway/timeline-dsl>
-- Playground（このサイト、日本語/英語対応、HTML / SVG / `.tdsl` ダウンロード対応）: <https://timeline-dsl-lp.pages.dev/playground/>
+- Playground（このサイト、日本語/英語対応、HTML / SVG / `.tdsl` ダウンロード対応）: <https://tdsl.keroway.com/playground/>
 - 代替 WebUI（本体プロジェクト、多言語未対応）: <https://keroway.github.io/timeline-dsl/>
 - このサイトが追従している最新リリース: `v3.0.1`（`site/public/wasm/package.json`、生成 changelog）
 
@@ -29,7 +29,7 @@
 | Playground | vendoring した `@keroway/tdsl-wasm` 3.0.1 | ブラウザ内検証と SVG レンダリングは `site/src/lib/tdsl-wasm.ts` 経由に統一します。 |
 | 検索 | build 時に生成する Pagefind | サイト全体検索ダイアログで利用します。 |
 | 品質管理 | `astro check`、Vitest、Biome、Prettier、axe-core、Playwright、Lighthouse CI | `pnpm build` が最低限の CI ゲート。SEO / i18n / a11y / Playground の smoke も用意しています。 |
-| ホスティング | Cloudflare Pages | GitHub integration が `site/` を root として `dist/` を公開します。 |
+| ホスティング | Cloudflare Workers Static Assets | GitHub Actions が `site/` でビルドして `dist/` をデプロイします。 |
 
 ## ローカル開発
 
@@ -56,30 +56,17 @@ pnpm preview
 
 ## Deploy
 
-Cloudflare Pages の運用方式は Cloudflare の GitHub integration に固定します。GitHub Actions は CI として `pnpm build` を確認し、公開と Preview URL の作成は Cloudflare Pages に任せます。
+GitHub Actions から Cloudflare Workers Static Assets へデプロイします（設定は `site/wrangler.jsonc`）。
 
-Cloudflare Pages project:
+- `pull_request`: `Site build` が全ゲートを実行し、`preview` job がプレビュー版をアップロードします。URL は PR コメントに出ます。
+- `push` to `main`: `deploy.yml` が <https://tdsl.keroway.com> へデプロイします。再実行は `workflow_dispatch` を使います。
 
-- Project name: `timeline-dsl`
-- Production branch: `main`
-- Build command: `pnpm build`
-- Build output directory: `dist`
-- Root directory: `site`
-- Deploy command: 設定項目が出ない
+詳しい手順は[サイトのデプロイ](site/src/content/docs/docs/deployment.mdx)を参照してください。
 
 Workflows:
 
-- `Site build`: PR、`main` push、手動実行で `pnpm build` を実行する CI。
+- `Site build`: PR、`main` push、手動実行で全ゲートを実行する CI。
 - `Remove in-progress label on close`: PR が merge されたとき、本文の `Closes #N` / `Fixes #N` / `Resolves #N` で参照された issue から `in-progress` ラベルを除去する。Issue が直接 close されたときも当該 issue から除去する。手動実行時は `issue_number` を指定して任意の issue から除去できる。
-
-Event policy:
-
-- `pull_request`: GitHub Actions の `Site build` と Cloudflare Pages の Preview deployment を実行する。レビュー時は Cloudflare Pages Preview URL で `/` と `/docs/` を確認する。
-- `push` to `main`: Cloudflare Pages が production branch `main` として <https://timeline-dsl-lp.pages.dev> にデプロイする。
-- `release.published`: Cloudflare Pages の GitHub integration では直接の deploy trigger にしない。リリースは `main` への merge 後、production deployment が成功してから公開する。
-- `workflow_dispatch`: GitHub Actions の CI を手動再実行する用途に限定する。公開の再実行は Cloudflare Pages dashboard の Retry deployment を使う。
-
-Cloudflare の設定画面で Deploy command が必須になっている場合や、非本番ブランチのデプロイコマンドが表示されている場合は、Pages ではなく Workers Builds の設定です。このサイトは Workers ではなく Pages project として、Cloudflare dashboard の Pages から GitHub repository を import します。
 
 ## Quality gates (Lighthouse CI)
 

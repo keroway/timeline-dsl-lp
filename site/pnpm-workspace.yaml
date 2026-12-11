@@ -107,6 +107,8 @@ allowBuilds:
   # git pre-commit フックを .git/hooks/ にインストールする。
   # postinstall で自動設定するが、prepare スクリプト (lefthook install) でも手動再実行できる。
   lefthook: true
+  # wrangler が使う Cloudflare Workers ランタイム。
+  workerd: true
 
 # git:/http: など標準レジストリ以外を経由した間接依存をブロックする。
 blockExoticSubdeps: true

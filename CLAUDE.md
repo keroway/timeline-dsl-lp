@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-> **English summary**: This is the LP / documentation site for Timeline DSL, built with Astro 7 + Starlight and deployed to Cloudflare Pages via GitHub integration. All commands run under `site/`. `pnpm build` runs WASM smoke tests first, then `astro check`, then `astro build`, but it is only the minimum gate — the required CI check `build` (`site-build.yml`) also runs lint, format:check, unit tests, bundle-size, SEO/i18n/Playground/a11y smoke tests, visual regression, and Lighthouse CI (see "Deploy policy"). WASM binaries for the Playground are vendored in `site/public/wasm/`; update them by rebuilding `crates/tdsl-wasm` in the main repo and syncing the output.
+> **English summary**: This is the LP / documentation site for Timeline DSL, built with Astro 7 + Starlight and deployed to Cloudflare Workers Static Assets by GitHub Actions. All commands run under `site/`. `pnpm build` runs WASM smoke tests first, then `astro check`, then `astro build`, but it is only the minimum gate — the required CI check `build` (`site-build.yml`) also runs lint, format:check, unit tests, bundle-size, SEO/i18n/Playground/a11y smoke tests, visual regression, and Lighthouse CI (see "Deploy policy"). WASM binaries for the Playground are vendored in `site/public/wasm/`; update them by rebuilding `crates/tdsl-wasm` in the main repo and syncing the output.
 
 Timeline DSL の LP / ドキュメントサイトです。
 
@@ -9,8 +9,8 @@ Timeline DSL の LP / ドキュメントサイトです。
 - Framework: Astro 7 + Starlight
 - Package manager: pnpm 12（`packageManager` フィールドでピン。`cd site` 後に実行。mise.toml でも node 26 / pnpm 12 をピン）
 - Node.js: 26
-- Deploy: Cloudflare Pages（GitHub integration 経由、push 自動デプロイ）
-- Site URL: <https://timeline-dsl-lp.pages.dev>
+- Deploy: Cloudflare Workers Static Assets（GitHub Actions の `deploy.yml`、設定は `site/wrangler.jsonc`）
+- Site URL: <https://tdsl.keroway.com>
 
 ## Commands
 
@@ -127,13 +127,13 @@ cd site && pnpm prepare
 
 ## Deploy policy
 
-- PR / main push: Cloudflare Pages が自動ビルド・デプロイ（GitHub Actions は CI のみ）
+- `main` push は `deploy.yml` が `wrangler deploy`、PR は `site-build.yml` の `preview` がプレビュー版をアップロード
 - `pnpm build` は最低限のゲート。CI の必須ステータスチェック `build`（`.github/workflows/site-build.yml`）は
   lint / format:check / test:unit / build / bundle-size / smoke:seo / smoke:i18n / smoke:i18n:browser /
   smoke:playground / smoke:playground:browser / smoke:a11y / test:visual / lhci をすべて通す必要がある
   （非ブラウザ系のローカル再現は `pnpm check`、ブラウザ系ゲート込みの完全版は `pnpm check:full`。
   詳細はこのファイルの Commands 節、または `site-build.yml` 冒頭コメント参照）
-- デプロイ再実行は Cloudflare Pages dashboard の Retry deployment を使う
+- デプロイ再実行は `deploy.yml` を `workflow_dispatch` で実行する
 
 ## Design
 

@@ -70,7 +70,7 @@ jobs:
             `sync-repo-stats.yml` の週次実行による自動更新です。
 
             - `node site/scripts/fetch-github-repo-stats.mjs` を実行し、本体リポジトリの stars / license / contributors 数を `site/src/data/repo-stats.generated.json` に反映しました。
-            - マージ前に ja / en の LP で数値が表示されることを Cloudflare Pages の preview デプロイで確認してください。
+            - マージ前に ja / en の LP で数値が表示されることを PR のプレビュー URLで確認してください。
 
       # GITHUB_TOKEN で push された PR は pull_request イベントを発火しない (無限ループ防止のため)。
       # RELEASE_SYNC_PAT 未登録時のみ、workflow_dispatch で required check "build" を明示的に起動するフォールバック。

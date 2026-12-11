@@ -6,7 +6,7 @@
 
 - 作業はすべて `site/` 配下で行う。`pnpm` コマンドは `cd site` してから。
 - `pnpm build` が通ることが merge 可能の最低条件。CI もこれを見ている。
-- Cloudflare Pages が main push と PR で自動デプロイするため、main を壊さない。
+- main push で本番へ自動デプロイされるため、main を壊さない。
 
 ## 1. 変更の最小性
 
@@ -64,8 +64,8 @@
 
 - PR タイトルは 70 文字以内、要約は本文に書く。
 - 変更が複数の責務に跨るなら PR を分ける。
-- main への force push は禁止 (CI 履歴と Cloudflare Pages のデプロイ履歴が壊れる)。
-- マージ前に Cloudflare Pages の preview デプロイが Green を確認する。
+- main への force push は禁止 (CI 履歴と デプロイ履歴が壊れる)。
+- マージ前に `Preview Deploy` が Green を確認する。
 
 ## 10. 不確実なときの行動
 
