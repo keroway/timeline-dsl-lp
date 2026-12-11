@@ -92,12 +92,12 @@ span dynasty -206..-9 "秦"
 **Fix**: Specify `span`, `event`, or `event_range` as `<target_type>` (it goes right after `to`).
 
 ```tdsl
-# Wrong (timeline is not a valid target_type)
+// Wrong (timeline is not a valid target_type)
 map wd.han_dynasty to timeline {
     lane han;
 }
 
-# Correct
+// Correct
 map wd.han_dynasty to span {
     lane han;
     start claim(P571).year;
@@ -274,10 +274,10 @@ span dynasty -206..-9 "秦（再掲）" { id: qin_2 }
 **Fix**: Add a `timeline` block at the top of the file.
 
 ```tdsl
-timeline {
-  title: "私の年表"
-  unit: year
-  range: -500..2000
+timeline "My timeline" {
+  title "My timeline";
+  unit year;
+  range -500..2000;
 }
 ```
 
@@ -748,8 +748,8 @@ Quality issues detected by `tdsl lint`. Codes that can be auto-fixed with `--fix
 
 ```tdsl
 span dynasty -206..-9 "秦" {
-  id: qin
-}
+  id "qin";
+};
 ```
 
 ### WARN: invalid_calendar_date — Invalid calendar date
@@ -765,12 +765,12 @@ span dynasty -206..-9 "秦" {
 **Fix**: Correct it to a valid calendar date. A leap year is a year "divisible by 4 and (not divisible by 100 or divisible by 400)". `2000-02-29` is valid; `1900-02-29` is not.
 
 ```tdsl
-# Wrong (February has at most 29 days; 2024 is a leap year but the 30th does not exist)
-event events 2024-02-30 "存在しない日付"
+// Wrong (February has at most 29 days; 2024 is a leap year but the 30th does not exist)
+event events 2024-02-30 "存在しない日付" {};
 
-# Correct
-event events 2024-02-29 "2024年は閏年"
-event events 2024-03-01 "3月1日"
+// Correct
+event events 2024-02-29 "2024年は閏年" {};
+event events 2024-03-01 "3月1日" {};
 ```
 
 **Note**: The parser only validates the value ranges of dates (month 1–12, day 1–31). Verifying calendar existence (leap-year handling, end-of-month days) is lint's responsibility. Month-precision values (e.g. `2024-02`) are not checked.
