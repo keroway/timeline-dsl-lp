@@ -70,7 +70,7 @@ jobs:
             `sync-releases.yml` の週次実行による自動更新です。
 
             - `node site/scripts/fetch-github-releases.mjs` を実行し、本体リポジトリの GitHub Releases を `site/src/data/releases.generated.json` に反映しました。
-            - マージ前に ja / en の changelog ページに最新リリースが表示されることを Cloudflare Pages の preview デプロイで確認してください。
+            - マージ前に ja / en の changelog ページに最新リリースが表示されることを PR のプレビュー URLで確認してください。
             - 新しいリリースに WASM 表層の変更が含まれる場合は、vendored WASM の更新 issue を別途起票してください（CLAUDE.md「WASM bundling」参照）。
 
       # GITHUB_TOKEN で push された PR は pull_request イベントを発火しない (無限ループ防止のため)。

@@ -645,5 +645,5 @@ LP コンポーネントには、辞書（`site/src/i18n/{ja,en}.ts`）を経由
 
 - Timeline DSL 本体の DSL 文法・パーサ・WASM の API 設計
 - リポジトリのリリースフロー（README.md と `.github/` を参照）
-- Cloudflare Pages のデプロイ設定（README.md を参照）
+- Cloudflare Workers のデプロイ設定（README.md を参照）
 - 個別 PR のスコープ判定（issue / PR で議論）

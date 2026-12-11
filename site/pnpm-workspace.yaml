@@ -3,6 +3,8 @@ minimumReleaseAgeStrict: true
 
 overrides:
   esbuild: 0.28.2
+  # GHSA-37g9-w4hg-h9qr (ws <8.23.0) — wrangler > miniflare 経由の devDependency。
+  "ws@<8.23.0": ">=8.23.0 <9"
   fast-uri: 3.1.9
   js-yaml: 4.3.2
   tmp: 0.2.7
@@ -107,6 +109,8 @@ allowBuilds:
   # git pre-commit フックを .git/hooks/ にインストールする。
   # postinstall で自動設定するが、prepare スクリプト (lefthook install) でも手動再実行できる。
   lefthook: true
+  # wrangler が使う Cloudflare Workers ランタイム。
+  workerd: true
 
 # git:/http: など標準レジストリ以外を経由した間接依存をブロックする。
 blockExoticSubdeps: true

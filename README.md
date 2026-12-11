@@ -7,15 +7,15 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![pnpm](https://img.shields.io/badge/pnpm-F69220?logo=pnpm&logoColor=white)](https://pnpm.io/)
 [![Node.js](https://img.shields.io/badge/Node.js-5FA04E?logo=nodedotjs&logoColor=white)](https://nodejs.org/)
-[![Cloudflare Pages](https://img.shields.io/badge/Cloudflare%20Pages-deployed-F38020?logo=cloudflare&logoColor=white)](https://pages.cloudflare.com/)
+[![Cloudflare Workers](https://img.shields.io/badge/Cloudflare%20Workers-deployed-F38020?logo=cloudflare&logoColor=white)](https://workers.cloudflare.com/)
 [![Vitest](https://img.shields.io/badge/Vitest-6E9F18?logo=vitest&logoColor=white)](https://vitest.dev/)
 [![Lighthouse CI](https://img.shields.io/badge/Lighthouse%20CI-enabled-F44B21?logo=lighthouse&logoColor=white)](https://github.com/GoogleChrome/lighthouse-ci)
 
 LP / documentation site for the public [Timeline DSL](https://github.com/keroway/timeline-dsl) project. Timeline DSL is a Rust-based DSL compiler for defining timelines as text, importing Wikidata-backed data, and rendering the result as HTML / SVG / PNG / PDF.
 
-- Site: <https://timeline-dsl-lp.pages.dev>
+- Site: <https://tdsl.keroway.com>
 - Main repository: <https://github.com/keroway/timeline-dsl>
-- Playground (this site, localized, HTML/SVG/`.tdsl` downloads): <https://timeline-dsl-lp.pages.dev/playground/>
+- Playground (this site, localized, HTML/SVG/`.tdsl` downloads): <https://tdsl.keroway.com/playground/>
 - Alternate WebUI (main project, unlocalized): <https://keroway.github.io/timeline-dsl/>
 - Latest tracked release in this site: `v3.0.1` (`site/public/wasm/package.json`, generated changelog)
 
@@ -29,7 +29,7 @@ LP / documentation site for the public [Timeline DSL](https://github.com/keroway
 | Playground | Vendored `@keroway/tdsl-wasm` 3.0.1 | Browser validation and SVG rendering go through `site/src/lib/tdsl-wasm.ts`. |
 | Search | Pagefind generated at build time | Used by the site-wide search dialog. |
 | Quality | `astro check`, Vitest, Biome, Prettier, axe-core, Playwright, Lighthouse CI | `pnpm build` is the minimum CI gate; extra smoke scripts cover SEO/i18n/a11y/playground. |
-| Hosting | Cloudflare Pages | GitHub integration builds from `site/` and publishes `dist/`. |
+| Hosting | Cloudflare Workers Static Assets | GitHub Actions builds from `site/` and deploys `dist/`. |
 
 ## Local development
 
@@ -56,30 +56,17 @@ pnpm preview
 
 ## Deploy
 
-Deployment is handled by Cloudflare Pages via GitHub integration. GitHub Actions runs the `Site build` workflow's full required-status-check gate (lint, format:check, test:unit, build, bundle-size, smoke:seo, smoke:i18n, smoke:i18n:browser, smoke:playground, smoke:playground:browser, smoke:a11y, test:visual, lhci) as CI only; publishing and Preview URL creation are delegated to Cloudflare Pages. `pnpm check` mirrors the non-browser steps locally, and `pnpm check:full` additionally covers the browser-dependent gates.
+GitHub Actions deploys the site to Cloudflare Workers Static Assets (configured in `site/wrangler.jsonc`).
 
-Cloudflare Pages project:
+- `pull_request`: `Site build` runs the full gate, and the `preview` job uploads a preview version. The URL is posted as a PR comment.
+- `push` to `main`: `deploy.yml` deploys to <https://tdsl.keroway.com>. Use `workflow_dispatch` to re-run it.
 
-- Project name: `timeline-dsl`
-- Production branch: `main`
-- Build command: `pnpm build`
-- Build output directory: `dist`
-- Root directory: `site`
-- Deploy command: (no setting shown)
+See [Site Deployment](site/src/content/docs/en/docs/deployment.mdx) for details.
 
 Workflows:
 
-- `Site build`: Runs the full CI gate (lint / format:check / test:unit / build / bundle-size / smoke:seo / smoke:i18n / smoke:i18n:browser / smoke:playground / smoke:playground:browser / smoke:a11y / test:visual / lhci) on PR, `main` push, and manual dispatch.
+- `Site build`: Runs the full CI gate on PR, `main` push, and manual dispatch.
 - `Remove in-progress label on close`: When a PR is merged, removes the `in-progress` label from issues referenced by `Closes #N` / `Fixes #N` / `Resolves #N` in the PR body. Also removes the label when an issue is directly closed. On manual dispatch, specify `issue_number` to remove the label from any issue.
-
-Event policy:
-
-- `pull_request`: Runs GitHub Actions `Site build` and Cloudflare Pages Preview deployment. During review, verify `/` and `/docs/` on the Cloudflare Pages Preview URL.
-- `push` to `main`: Cloudflare Pages deploys to <https://timeline-dsl-lp.pages.dev> as the production branch.
-- `release.published`: Not used as a direct deploy trigger via the Cloudflare Pages GitHub integration. Releases are published after a `main` merge once the production deployment succeeds.
-- `workflow_dispatch`: Limited to manually re-running GitHub Actions CI. To re-run a deployment, use the Retry deployment button in the Cloudflare Pages dashboard.
-
-If the Cloudflare settings UI requires a Deploy command or shows a deploy command for non-production branches, you are looking at Workers Builds, not Pages. This site is a Pages project — import the GitHub repository from Pages in the Cloudflare dashboard, not Workers.
 
 ## Quality gates (Lighthouse CI)
 

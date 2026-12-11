@@ -39,16 +39,14 @@ describe("buildShareUrl", () => {
   it("短いソースは ok=true で src クエリ付き URL を返す", async () => {
     const result = await buildShareUrl({
       source: "event x",
-      origin: "https://timeline-dsl-lp.pages.dev",
+      origin: "https://tdsl.keroway.com",
       pathname: "/playground/",
     });
 
     expect(result.ok).toBe(true);
     if (result.ok) {
       expect(
-        result.url.startsWith(
-          "https://timeline-dsl-lp.pages.dev/playground/?src="
-        )
+        result.url.startsWith("https://tdsl.keroway.com/playground/?src=")
       ).toBe(true);
     }
   });
@@ -56,7 +54,7 @@ describe("buildShareUrl", () => {
   it("URL 長が上限を超えると ok=false / too_long を返す", async () => {
     const result = await buildShareUrl({
       source: highEntropy(20000),
-      origin: "https://timeline-dsl-lp.pages.dev",
+      origin: "https://tdsl.keroway.com",
       pathname: "/playground/",
     });
 
@@ -72,7 +70,7 @@ describe("buildShareUrl", () => {
     const source = "a".repeat(MAX_DECODED_SOURCE_BYTES + 50_000);
     const result = await buildShareUrl({
       source,
-      origin: "https://timeline-dsl-lp.pages.dev",
+      origin: "https://tdsl.keroway.com",
       pathname: "/playground/",
     });
 
@@ -87,7 +85,7 @@ describe("buildShareUrl", () => {
     const source = "b".repeat(MAX_DECODED_SOURCE_BYTES - 10);
     const result = await buildShareUrl({
       source,
-      origin: "https://timeline-dsl-lp.pages.dev",
+      origin: "https://tdsl.keroway.com",
       pathname: "/playground/",
     });
 

@@ -1,0 +1,6 @@
+# Workers Static Assets はテキストに charset を付けない。日本語を含むので明示する。
+/*.md
+  Content-Type: text/markdown; charset=utf-8
+
+/*.txt
+  Content-Type: text/plain; charset=utf-8
