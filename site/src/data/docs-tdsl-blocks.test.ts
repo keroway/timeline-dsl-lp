@@ -133,6 +133,12 @@ function extractTdslBlocks(path: string) {
     | undefined;
   let body: string[] = [];
   const lines = readFileSync(path, "utf8").split(/\r?\n/);
+  const flush = () => {
+    if (open?.tdsl) {
+      blocks.push({ line: open.line, source: body.join("\n") });
+    }
+    open = undefined;
+  };
   for (const [index, text] of lines.entries()) {
     const match = /^(\s*)(`{3,}|~{3,})\s*([^\s{]*)/.exec(text);
     if (!open) {
@@ -145,15 +151,17 @@ function extractTdslBlocks(path: string) {
         line: index + 1,
       };
       body = [];
-    } else if (match?.[2]?.startsWith(open.fence) && match[3] === "") {
-      if (open.tdsl) {
-        blocks.push({ line: open.line, source: body.join("\n") });
-      }
-      open = undefined;
+    } else if (
+      // 閉じフェンスの後ろに置けるのは空白だけ（CommonMark）
+      /^\s*(`{3,}|~{3,})\s*$/.exec(text)?.[1]?.startsWith(open.fence)
+    ) {
+      flush();
     } else {
       body.push(text.slice(open.indent));
     }
   }
+  // 閉じ忘れたブロックはファイル末尾まで続くので、捨てずに検査する
+  flush();
   return blocks;
 }
 
