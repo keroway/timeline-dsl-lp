@@ -154,6 +154,61 @@ describe("fetch-github-releases.mjs の draft 除外 (#824)", () => {
   });
 });
 
+describe("fetch-github-repo-stats.mjs の応答検証 (#953)", () => {
+  const dataFile = resolve(DATA_DIR, "repo-stats.generated.json");
+  const validRepo = { stargazers_count: 0, license: null };
+  const validContributors = [];
+
+  /** Repository API と Contributors API に別々の本文を 200 で返して実行する。 */
+  async function runWith(repo, contributors) {
+    const before = await readFile(dataFile, "utf8");
+    restore.set(dataFile, before);
+    const server = createServer((req, res) => {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(
+        JSON.stringify(req.url.includes("/contributors") ? contributors : repo)
+      );
+    });
+    await new Promise((done) => server.listen(0, "127.0.0.1", done));
+    try {
+      const result = await runScript(
+        "fetch-github-repo-stats.mjs",
+        `http://127.0.0.1:${server.address().port}`
+      );
+      return {
+        ...result,
+        before,
+        after: await readFile(dataFile, "utf8"),
+      };
+    } finally {
+      await new Promise((done) => server.close(done));
+    }
+  }
+
+  it.each([
+    ["Repository", {}, validContributors, /stargazers_count/],
+    ["Contributors", validRepo, {}, /not an array/],
+  ])(
+    "%s の応答だけが不正でも既存ファイルを保持して非ゼロ終了する",
+    async (_name, repo, contributors, message) => {
+      const { code, stderr, before, after } = await runWith(repo, contributors);
+      expect(code, `stderr: ${stderr}`).toBe(1);
+      expect(stderr).toMatch(message);
+      expect(after).toBe(before);
+    }
+  );
+
+  it("0 件と license が null の応答は成功として書き出す", async () => {
+    const { code, stderr, after } = await runWith(validRepo, validContributors);
+    expect(code, `stderr: ${stderr}`).toBe(0);
+    expect(JSON.parse(after)).toMatchObject({
+      stargazersCount: 0,
+      licenseSpdxId: null,
+      contributorsCount: 0,
+    });
+  });
+});
+
 describe.each(TARGETS)("$script", ({ script, dataFile }) => {
   it("API が失敗しても既存ファイルを上書きせず、非ゼロ終了する", async () => {
     const before = await readFile(dataFile, "utf8");
