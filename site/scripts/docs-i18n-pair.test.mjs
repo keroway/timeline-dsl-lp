@@ -33,18 +33,18 @@ function summarize(source) {
   let h2 = 0;
   let h3 = 0;
   for (const line of source.split("\n")) {
-    const m = line.match(/^\s*(`{3,}|~{3,})/);
-    if (m) {
-      if (!inFence) {
-        inFence = true;
-        fence = m[1][0];
-        fences++;
-      } else if (m[1][0] === fence) {
-        inFence = false;
-      }
+    const m = line.match(/^\s*(`{3,}|~{3,})(.*)$/);
+    if (inFence) {
+      // 閉じフェンスは開始と同じ記号で同じ長さ以上、後ろは空白のみ (CommonMark 4.5)。
+      if (m?.[1].startsWith(fence) && m[2].trim() === "") inFence = false;
       continue;
     }
-    if (inFence) continue;
+    if (m) {
+      inFence = true;
+      fence = m[1];
+      fences++;
+      continue;
+    }
     if (/^## /.test(line)) h2++;
     else if (/^### /.test(line)) h3++;
   }
@@ -52,6 +52,19 @@ function summarize(source) {
 }
 
 describe("docs の ja/en ペア構造", () => {
+  it("長いフェンス内の短いフェンスや info 付きの行ではブロックを閉じない (#949)", () => {
+    const tick = "`".repeat(3);
+    for (const inner of [tick, `${tick}\`md`]) {
+      const block = [`${tick}\`md`, inner, "## code", `${tick}\``].join("\n");
+      expect(summarize(block)).toEqual({ h2: 0, h3: 0, fences: 1 });
+      expect(summarize(`${block}\n## real`)).toEqual({
+        h2: 1,
+        h3: 0,
+        fences: 1,
+      });
+    }
+  });
+
   it("ファイル名集合が一致する (許可リストを除く)", async () => {
     const [ja, en] = await Promise.all([listMdx(JA_DIR), listMdx(EN_DIR)]);
     const missingInEn = ja.filter((f) => !en.includes(f) && !ONLY_IN_JA.has(f));
