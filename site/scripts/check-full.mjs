@@ -139,29 +139,40 @@ async function waitForReady(previewProcess) {
     if (remaining <= 0) {
       break;
     }
-    if (previewProcess.exitCode !== null) {
-      throw new Error(
-        `Preview server exited early (code ${previewProcess.exitCode})`
-      );
-    }
+    assertPreviewRunning(previewProcess);
+    let response;
     try {
       // 応答待ちも残り時間で打ち切り、締切後に届いた応答は ready と扱わない。
-      const response = await fetch(BASE_URL, {
+      response = await fetch(BASE_URL, {
         redirect: "manual",
         signal: AbortSignal.timeout(remaining),
       });
-      if (response.status < 500 && Date.now() <= deadline) {
-        console.log("Preview server ready.");
-        return;
-      }
     } catch {
       // not up yet — keep polling
+    }
+    // 応答待ちに preview が終了していれば、応答は別のサーバーのもの (#954)。
+    assertPreviewRunning(previewProcess);
+    if (
+      response?.status >= 200 &&
+      response.status < 300 &&
+      Date.now() <= deadline
+    ) {
+      console.log("Preview server ready.");
+      return;
     }
     await sleep(READY_POLL_INTERVAL_MS);
   }
   throw new Error(
     `Preview server failed to become ready within ${READY_TIMEOUT_MS}ms`
   );
+}
+
+function assertPreviewRunning({ exitCode, signalCode }) {
+  if (exitCode !== null || signalCode !== null) {
+    throw new Error(
+      `Preview server exited early (code ${exitCode}, signal ${signalCode})`
+    );
+  }
 }
 
 function stopPreview(child) {
