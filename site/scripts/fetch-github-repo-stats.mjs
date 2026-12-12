@@ -65,10 +65,13 @@ async function fetchRepo(headers) {
 
   const data = await response.json();
 
+  // 必須項目を欠く 200 応答を null にして書くと、LP の統計が消える (#953)。
+  if (!Number.isInteger(data?.stargazers_count)) {
+    throw new Error("GitHub Repo API response has no stargazers_count");
+  }
+
   return {
-    stargazersCount: Number.isFinite(data.stargazers_count)
-      ? data.stargazers_count
-      : null,
+    stargazersCount: data.stargazers_count,
     licenseSpdxId:
       typeof data.license?.spdx_id === "string" ? data.license.spdx_id : null,
   };
@@ -91,7 +94,11 @@ async function fetchContributorsCount(headers) {
 
   const data = await response.json();
 
-  return Array.isArray(data) ? data.length : null;
+  if (!Array.isArray(data)) {
+    throw new Error("GitHub Contributors API response is not an array");
+  }
+
+  return data.length;
 }
 
 async function writePayload(payload) {
