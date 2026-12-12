@@ -40,6 +40,7 @@ async function runInSandbox({
   const logs = [];
   const spawnCalls = [];
   const signalHandlers = {};
+  let preview;
 
   const ctx = {
     console: {
@@ -68,6 +69,11 @@ async function runInSandbox({
           advance: (ms) => {
             now += ms;
           },
+          exitPreview: (code, signal = null) => {
+            preview.exitCode = code;
+            preview.signalCode = signal;
+            preview.emit("exit", code, signal);
+          },
         });
       }
       if (readyOnFirstFetch) {
@@ -94,9 +100,12 @@ async function runInSandbox({
       // immediately, so the preview server is the only long-lived child.
       if (!isPreviewServer) {
         queueMicrotask(() => child.emit("exit", 0));
-      } else if (interruptWith) {
-        // preview 起動後（readiness 待機中）に終了シグナルを受けた状況を再現する。
-        setTimeout(() => signalHandlers[interruptWith]?.(), 10);
+      } else {
+        preview = child;
+        if (interruptWith) {
+          // preview 起動後（readiness 待機中）に終了シグナルを受けた状況を再現する。
+          setTimeout(() => signalHandlers[interruptWith]?.(), 10);
+        }
       }
       return child;
     },
@@ -178,6 +187,50 @@ describe("check-full.mjs の preview server ライフサイクル", () => {
     expect(result.logs.join("\n")).toContain("failed to become ready");
     expect(result.killCount).toBeGreaterThanOrEqual(1);
   });
+
+  it.each([404, 301, 500])(
+    "HTTP %i は ready とみなさず後続ゲートを開始しない (#954)",
+    async (status) => {
+      const result = await runInSandbox({
+        readyOnFirstFetch: false,
+        dateStepMs: 1,
+        fetchImpl: async (_url, _options, clock) => {
+          clock.advance(20_000);
+          return { status };
+        },
+      });
+      const log = result.logs.join("\n");
+
+      expect(result.exitCode).toBe(1);
+      expect(log).not.toContain("Preview server ready.");
+      expect(log).toContain("failed to become ready");
+      expect(result.spawnCount).toBe(2);
+      expect(result.killCount).toBeGreaterThanOrEqual(1);
+    }
+  );
+
+  it.each([
+    ["終了コード 1", 1, null],
+    ["シグナル", null, "SIGKILL"],
+  ])(
+    "応答待ちに preview が%sで終了したら 200 でも後続を開始しない (#954)",
+    async (_label, code, signal) => {
+      const result = await runInSandbox({
+        readyOnFirstFetch: false,
+        dateStepMs: 1,
+        fetchImpl: async (_url, _options, clock) => {
+          clock.exitPreview(code, signal);
+          return { status: 200 };
+        },
+      });
+      const log = result.logs.join("\n");
+
+      expect(result.exitCode).toBe(1);
+      expect(log).not.toContain("Preview server ready.");
+      expect(log).toContain("Preview server exited early");
+      expect(result.spawnCount).toBe(2);
+    }
+  );
 
   it.each([
     ["SIGINT", 130],
