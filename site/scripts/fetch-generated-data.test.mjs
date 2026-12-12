@@ -135,6 +135,23 @@ describe("fetch-github-releases.mjs の draft 除外 (#824)", () => {
     expect(payload.latest).toBeNull();
     expect(JSON.stringify(payload)).not.toContain("DRAFT BODY");
   });
+
+  it("tag_name を欠くレコードがあれば既存ファイルを保持して非ゼロ終了する (#950)", async () => {
+    const before = await readFile(dataFile, "utf8");
+    restore.set(dataFile, before);
+    const api = await startApi([{}]);
+    try {
+      const { code, stderr } = await runScript(
+        "fetch-github-releases.mjs",
+        api.base
+      );
+      expect(code, `stderr: ${stderr}`).toBe(1);
+      expect(stderr).toMatch(/tag_name/);
+      expect(await readFile(dataFile, "utf8")).toBe(before);
+    } finally {
+      await api.close();
+    }
+  });
 });
 
 describe.each(TARGETS)("$script", ({ script, dataFile }) => {

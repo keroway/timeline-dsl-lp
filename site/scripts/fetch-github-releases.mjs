@@ -71,13 +71,18 @@ async function fetchReleases() {
       throw new Error("GitHub Releases API response was not an array");
     }
 
-    releases.push(
-      ...data.filter((release) => release.draft !== true).map(normalizeRelease)
-    );
+    const published = data.filter((release) => release.draft !== true);
+
+    // タグを欠くレコードを黙って除くと、0 件の「成功」で既存データを潰す (#950)。
+    if (published.some((release) => !release.tag_name)) {
+      throw new Error("GitHub Releases API response lacked tag_name");
+    }
+
+    releases.push(...published.map(normalizeRelease));
     url = getNextPageUrl(response);
   }
 
-  return releases.filter((release) => release.tagName);
+  return releases;
 }
 
 async function writePayload(payload) {
