@@ -6,14 +6,14 @@ overrides:
   # GHSA-37g9-w4hg-h9qr (ws <8.23.0) — wrangler > miniflare 経由の devDependency。
   "ws@<8.23.0": ">=8.23.0 <9"
   fast-uri: 3.1.9
-  js-yaml: 4.3.2
+  js-yaml: 4.3.3
   tmp: 0.2.7
   undici: 7.30.5
   uuid: 11.1.1
   yaml: 2.9.1
   # osv-scanner で検出した脆弱性のパッチレベル修正（GHSA-r28c-9q8g-f849 / GHSA-v422-hmwv-36x6）。
   # いずれも破壊的変更なし
-  postcss: 8.5.34
+  postcss: 8.5.35
   body-parser: 1.20.9
   # osv-scanner 検出分（2026-08-09、#573）。いずれも devDependency 経由でビルド成果物には載らない。
   # GHSA-22jq-vg5j-6vgg / GHSA-4xrf-jv44-h6hh / GHSA-mwp4-54f8-5fhr (ip-address)
@@ -26,7 +26,7 @@ overrides:
   # GHSA-w9m9-85wc-3x92 (postcss-selector-parser ReDoS) — Tailwind/PostCSS 経由。
   postcss-selector-parser: 7.2.1
   # GHSA-4mjr-xmp4-gh2g (qs 前方参照 DoS) — Astro/依存パッケージ経由。
-  qs: 6.17.1
+  qs: 6.17.2
   # osv-scanner 検出分（2026-09-14）。いずれもパッチレベル修正、破壊的変更なし。
   # GHSA-rgj7-g3m4-5g8c (sharp) — Astro の画像最適化経由。
   sharp: 0.35.6
