@@ -531,6 +531,10 @@ async function checkSearch(browser, rootUrl, path, buttonId, uiId, label) {
   const input = page.locator(`#${uiId} .pagefind-ui__search-input`);
   const results = page.locator(`#${uiId} .pagefind-ui__result`);
   const message = page.locator(`#${uiId} .pagefind-ui__message`);
+  // 検索が完了したことの目印。結果リストは 0 件でも描画されるが、検索中は存在しない。
+  // `.pagefind-ui__message` は「検索しています」の表示にも使われるため、完了の判定に使うと
+  // 読み込み中に「該当なし」と誤判定し、数秒で試行回数を使い切る(#968)。
+  const settled = page.locator(`#${uiId} .pagefind-ui__results`);
 
   let lastState = "";
   for (let attempt = 1; attempt <= SEARCH_ATTEMPTS; attempt += 1) {
@@ -538,15 +542,15 @@ async function checkSearch(browser, rootUrl, path, buttonId, uiId, label) {
     await input.fill("install");
 
     try {
-      // 結果か「該当なし」のどちらかが出るまで待つ。どちらも出ないうちは
-      // まだ初回ロード中なので、待つこと自体が正しい。
-      await results
-        .first()
-        .or(message)
-        .first()
-        .waitFor({ state: "visible", timeout: SEARCH_SETTLE_TIMEOUT_MS });
+      // 検索が完了するまで待つ。完了しないうちはまだ初回ロード中なので、
+      // 待つこと自体が正しい。0 件のリストは高さが無く visible にならないため、
+      // attached で待つ。
+      await settled.waitFor({
+        state: "attached",
+        timeout: SEARCH_SETTLE_TIMEOUT_MS,
+      });
     } catch {
-      lastState = "検索 UI が結果も該当なし表示も出さないまま時間切れ";
+      lastState = "検索が完了しないまま時間切れ";
       continue;
     }
 
