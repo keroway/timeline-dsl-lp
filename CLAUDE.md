@@ -9,7 +9,7 @@ Timeline DSL の LP / ドキュメントサイトです。
 - Framework: Astro 7 + Starlight
 - Package manager: pnpm 12（`packageManager` フィールドでピン。`cd site` 後に実行。mise.toml でも node 26 / pnpm 12 をピン）
 - Node.js: 26
-- Deploy: Cloudflare Workers Static Assets（GitHub Actions の `deploy.yml`、設定は `site/wrangler.jsonc`）
+- Deploy: Cloudflare Workers Static Assets（GitHub Actions の `deploy.yml`、設定は `site/cloudflare.config.ts`）
 - Site URL: <https://tdsl.keroway.com>
 
 ## Commands
@@ -127,7 +127,7 @@ cd site && pnpm prepare
 
 ## Deploy policy
 
-- `main` push は `deploy.yml` が `wrangler deploy`、PR は `site-build.yml` の `preview` がプレビュー版をアップロード
+- `main` push は `deploy.yml` が `cf deploy dist`、PR は `site-build.yml` の `preview` がプレビュー版をアップロード
 - `pnpm build` は最低限のゲート。CI の必須ステータスチェック `build`（`.github/workflows/site-build.yml`）は
   lint / format:check / test:unit / build / bundle-size / smoke:seo / smoke:i18n / smoke:i18n:browser /
   smoke:playground / smoke:playground:browser / smoke:a11y / test:visual / lhci をすべて通す必要がある

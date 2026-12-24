@@ -1,11 +1,11 @@
 import { readFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import ts from "typescript";
 import { describe, expect, it } from "vitest";
+import config from "../cloudflare.config.ts";
 
 /**
- * _headers と wrangler.jsonc は本番の Workers だけが解釈し、astro preview を使う
+ * _headers と cloudflare.config.ts は本番の Workers だけが解釈し、astro preview を使う
  * smoke では壊れても気づけないため、設定内容をここで検査する (#941)。
  */
 
@@ -39,20 +39,27 @@ describe("Workers Static Assets の本番設定", () => {
     });
   });
 
-  it("wrangler.jsonc が dist を 404 ページ付きでカスタムドメインに公開する", async () => {
-    const { config, error } = ts.parseConfigFileTextToJson(
-      "wrangler.jsonc",
-      await readFile(resolve(SITE_DIR, "wrangler.jsonc"), "utf-8")
+  it("cloudflare.config.ts が 404 ページ付きでカスタムドメインに公開する", () => {
+    const { worker } = config;
+
+    expect(worker.assets).toEqual({ notFoundHandling: "404-page" });
+    expect(worker.workersDev).toBe(false);
+    expect(worker.domains).toEqual(["tdsl.keroway.com"]);
+  });
+
+  // 配信ディレクトリは設定ファイルではなく cf の引数で決まるので、workflow 側を検査する。
+  it.each([
+    ["deploy.yml", "pnpm exec cf deploy dist"],
+    [
+      "site-build.yml",
+      "pnpm exec cf workers versions create dist --preview-alias",
+    ],
+  ])("%s が dist を配信する", async (file, command) => {
+    const workflow = await readFile(
+      resolve(SITE_DIR, "../.github/workflows", file),
+      "utf-8"
     );
 
-    expect(error).toBeUndefined();
-    expect(config.assets).toEqual({
-      directory: "./dist",
-      not_found_handling: "404-page",
-    });
-    expect(config.workers_dev).toBe(false);
-    expect(config.routes).toEqual([
-      { pattern: "tdsl.keroway.com", custom_domain: true },
-    ]);
+    expect(workflow).toContain(`run: ${command}`);
   });
 });

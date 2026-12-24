@@ -14,7 +14,16 @@ description: このドキュメントサイトを Cloudflare Workers で公開�
 | `pull_request`   | `site-build.yml` の `preview` | PR ごとのプレビュー URL  |
 | `push` to `main` | `deploy.yml`                  | https://tdsl.keroway.com |
 
-設定は `site/wrangler.jsonc` です。必要な GitHub Secrets は `CLOUDFLARE_API_TOKEN`（Worker `timeline-dsl-lp` の Editor 権限）と `CLOUDFLARE_ACCOUNT_ID` です。直前の版に戻すには `pnpm exec wrangler rollback` を使います。
+設定は `site/cloudflare.config.ts` です。必要な GitHub Secrets は `CLOUDFLARE_API_TOKEN`（Worker `timeline-dsl-lp` の Editor 権限）と `CLOUDFLARE_ACCOUNT_ID` です。前の版に戻すには、本番に配信した履歴から版を選び、その版でデプロイを作ります。
+
+```sh
+cd site
+pnpm exec cf workers deployments list --worker timeline-dsl-lp
+pnpm exec cf workers deployments create --worker timeline-dsl-lp --strategy percentage \
+  --versions '[{"version_id":"<VERSION_ID>","percentage":100}]' --dry-run
+```
+
+`--dry-run` で内容を確かめてから、外して実行します。
 
 ## Preview 確認
 
