@@ -130,7 +130,24 @@ beforeEach(() => {
   editorDispatch.mockReset();
 });
 
+// initPlayground は内容の変更から 420ms 後に runPlayground を実行する。待たずに終わるテストが
+// あるため、残ったタイマーを止める。止めないと、jsdom の片付け後に発火して
+// 「document is not defined」の unhandled error になり、全テストが通っても失敗する。
+const realSetTimeout = window.setTimeout;
+const startedTimers = new Set<number>();
+
+beforeEach(() => {
+  window.setTimeout = ((...args: Parameters<typeof window.setTimeout>) => {
+    const timer = realSetTimeout(...args);
+    startedTimers.add(timer);
+    return timer;
+  }) as typeof window.setTimeout;
+});
+
 afterEach(() => {
+  for (const timer of startedTimers) window.clearTimeout(timer);
+  startedTimers.clear();
+  window.setTimeout = realSetTimeout;
   document.body.innerHTML = "";
 });
 
