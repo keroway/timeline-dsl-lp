@@ -9,4 +9,5 @@ extend-exclude = ["LICENSE-CONTENT", "site/src/data/*.generated.json"]
 
 [default]
 # errors ページ (E009) の「誤り」例は year の意図的な綴り誤り（claim(P571).yaer）
-extend-ignore-re = ["claim\\(P571\\)\\.yaer"]
+# docs-tdsl-blocks.test.ts は、その例に対する診断メッセージを期待値に持つ（#962）
+extend-ignore-re = ["claim\\(P571\\)\\.yaer", "Unknown claim accessor 'yaer'"]
