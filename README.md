@@ -56,7 +56,7 @@ pnpm preview
 
 ## Deploy
 
-GitHub Actions deploys the site to Cloudflare Workers Static Assets (configured in `site/wrangler.jsonc`).
+GitHub Actions deploys the site to Cloudflare Workers Static Assets (configured in `site/cloudflare.config.ts`).
 
 - `pull_request`: `Site build` runs the full gate, and the `preview` job uploads a preview version. The URL is posted as a PR comment.
 - `push` to `main`: `deploy.yml` deploys to <https://tdsl.keroway.com>. Use `workflow_dispatch` to re-run it.

@@ -14,7 +14,16 @@ GitHub Actions deploys this documentation site to Cloudflare Workers Static Asse
 | `pull_request`   | `preview` in `site-build.yml` | A preview URL per PR     |
 | `push` to `main` | `deploy.yml`                  | https://tdsl.keroway.com |
 
-The configuration is `site/wrangler.jsonc`. The required GitHub Secrets are `CLOUDFLARE_API_TOKEN` (Editor on the Worker `timeline-dsl-lp`) and `CLOUDFLARE_ACCOUNT_ID`. Use `pnpm exec wrangler rollback` to return to the previous version.
+The configuration is `site/cloudflare.config.ts`. The required GitHub Secrets are `CLOUDFLARE_API_TOKEN` (Editor on the Worker `timeline-dsl-lp`) and `CLOUDFLARE_ACCOUNT_ID`. To return to an earlier version, pick it from the production deployment history and create a deployment with it.
+
+```sh
+cd site
+pnpm exec cf workers deployments list --worker timeline-dsl-lp
+pnpm exec cf workers deployments create --worker timeline-dsl-lp --strategy percentage \
+  --versions '[{"version_id":"<VERSION_ID>","percentage":100}]' --dry-run
+```
+
+Check the output of `--dry-run`, then run the command again without it.
 
 ## Checking a preview
 

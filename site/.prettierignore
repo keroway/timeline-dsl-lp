@@ -7,3 +7,4 @@ src/data/*.generated.json
 test-results/
 playwright-report/
 .lighthouseci/
+.cloudflare

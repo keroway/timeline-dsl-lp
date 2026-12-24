@@ -56,7 +56,7 @@ pnpm preview
 
 ## Deploy
 
-GitHub Actions から Cloudflare Workers Static Assets へデプロイします（設定は `site/wrangler.jsonc`）。
+GitHub Actions から Cloudflare Workers Static Assets へデプロイします（設定は `site/cloudflare.config.ts`）。
 
 - `pull_request`: `Site build` が全ゲートを実行し、`preview` job がプレビュー版をアップロードします。URL は PR コメントに出ます。
 - `push` to `main`: `deploy.yml` が <https://tdsl.keroway.com> へデプロイします。再実行は `workflow_dispatch` を使います。

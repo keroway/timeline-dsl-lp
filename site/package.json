@@ -55,6 +55,7 @@
     "@biomejs/biome": "^2.5.4",
     "@lhci/cli": "^0.16.1",
     "@resvg/resvg-js": "^2.6.2",
+    "cf": "1.1.0",
     "jsdom": "^29.1.1",
     "lefthook": "^2.1.10",
     "playwright": "^1.60.0",
@@ -62,7 +63,6 @@
     "prettier-plugin-astro": "^0.14.1",
     "shiki": "^4.6.0",
     "typescript": "6.0.3",
-    "vitest": "^4.1.11",
-    "wrangler": "4.170.0"
+    "vitest": "^4.1.11"
   }
 }
