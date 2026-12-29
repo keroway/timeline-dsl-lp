@@ -6,6 +6,7 @@ import {
   STARLIGHT_OG_IMAGE_TARGETS,
 } from "./lib/site-routes.mjs";
 import {
+  assertContentType,
   assertIncludes,
   assertStatus,
   DEFAULT_BASE_URL,
@@ -94,12 +95,7 @@ async function smokeSeo(rootUrl) {
     // meta から抽出した参照先 PNG が実際に 200 / image/png で配信されることも確認する。
     const imageRes = await get(`${rootUrl}${ogImage.path}`);
     assertStatus(imageRes, ogImage.path);
-    const contentType = imageRes.headers.get("content-type") ?? "";
-    if (!contentType.includes("image/png")) {
-      throw new Error(
-        `${image} must be served as image/png (got "${contentType}")`
-      );
-    }
+    assertContentType(imageRes, image, ["image/png"]);
     await assertPngBody(imageRes, image);
 
     // og:locale / og:locale:alternate は SocialMeta.astro を使う LP 系ページ（OG_IMAGE_TARGETS
@@ -155,12 +151,7 @@ async function smokeSeo(rootUrl) {
     );
     const imageRes = await get(`${rootUrl}${ogImage.path}`);
     assertStatus(imageRes, ogImage.path);
-    const contentType = imageRes.headers.get("content-type") ?? "";
-    if (!contentType.includes("image/png")) {
-      throw new Error(
-        `${image} must be served as image/png (got "${contentType}")`
-      );
-    }
+    assertContentType(imageRes, image, ["image/png"]);
     await assertPngBody(imageRes, image);
   }
   console.log(

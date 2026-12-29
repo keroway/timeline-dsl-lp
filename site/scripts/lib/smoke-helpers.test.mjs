@@ -1,6 +1,7 @@
 import { crc32, deflateSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import {
+  assertContentType,
   findJsonLdProblems,
   findLlmsBodyProblems,
   findOgImageProblems,
@@ -10,6 +11,30 @@ import {
 
 const REQ = ['"@type":"Organization"', '"@type":"WebPage"'];
 const ld = (body) => `<script type="application/ld+json">${body}</script>`;
+
+describe("assertContentType (#958)", () => {
+  it.each([
+    ["application/wasm-invalid", "application/wasm"],
+    ["text/plain; note=application/wasm", "application/wasm"],
+    ["image/png-extra", "image/png"],
+  ])("%s は許可した型と部分一致しても拒否する", (value, expected) => {
+    const response = new Response(null, { headers: { "Content-Type": value } });
+    expect(() => assertContentType(response, "asset", [expected])).toThrow(
+      "unexpected Content-Type"
+    );
+  });
+
+  it.each([
+    ["application/wasm", "application/wasm"],
+    ["Text/HTML ; charset=utf-8", "text/html"],
+    ["image/png", "image/png"],
+  ])("%s はメディア型が一致すれば受理する", (value, expected) => {
+    const response = new Response(null, { headers: { "Content-Type": value } });
+    expect(() =>
+      assertContentType(response, "asset", [expected])
+    ).not.toThrow();
+  });
+});
 
 describe("findLlmsBodyProblems (#886)", () => {
   const REQUIRED = ["# Timeline DSL", "llms-full.txt"];

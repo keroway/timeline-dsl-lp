@@ -68,11 +68,8 @@ export function assertStatus(response, label) {
 
 export function assertContentType(response, label, expectedTypes) {
   const contentType = response.headers.get("content-type") ?? "";
-  if (
-    !expectedTypes.some((expectedType) =>
-      contentType.toLowerCase().includes(expectedType)
-    )
-  ) {
+  const mediaType = contentType.split(";", 1)[0].trim().toLowerCase();
+  if (!expectedTypes.includes(mediaType)) {
     throw new Error(
       `${label} returned unexpected Content-Type: ${contentType || "(missing)"}`
     );
