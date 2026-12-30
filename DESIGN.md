@@ -190,7 +190,7 @@ OS フォントへのフォールバックを前提にしています。Web フ�
 
 - **既存スタックで実害が観測できない**。ヒーロー、feature card、Playground、Docs のコードブロックはいずれも `--font-mono` の OS フォールバック（`Fira Code` がインストールされていれば優先、なければ `SFMono-Regular` / Consolas / Menlo / Liberation Mono / monospace に順次フォールバック）でコード可読性に問題が出ていない。`palt` を当てない限り等幅であり、Shiki / Expressive Code のシンタックスハイライト（`<Code lang="tdsl">` 経路、Docs の Expressive Code 経路の双方）も正常に機能している。
 - **ブランド要件として未確立**。Editor first / Calm density（§1）が掲げる軸は「コード片の可読性」であって「コードフォントの統一感」ではない。OS 別の差異が**初見でブランドが揺らぐレベル**にはなっていない。
-- **self-host が連れてくる運用負債**。WOFF2 配置（`site/public/fonts/`）、`@font-face` の light/dark 双方での挙動確認、SIL OFL ライセンスファイルの同梱、subset 化（latin + punctuation）、ビルド時の最適化、Cloudflare Pages 配信での `Cache-Control` 設定、追加 HTTP リクエストや FOUT/FOIT のレビューが必要になる。これらは**ブランド要件が確立していない段階で抱えるには重い**。
+- **self-host が連れてくる運用負債**。WOFF2 配置（`site/public/fonts/`）、`@font-face` の light/dark 双方での挙動確認、SIL OFL ライセンスファイルの同梱、subset 化（latin + punctuation）、ビルド時の最適化、Cloudflare Workers Static Assets 配信での `Cache-Control` 設定（`site/public/_headers`）、追加 HTTP リクエストや FOUT/FOIT のレビューが必要になる。これらは**ブランド要件が確立していない段階で抱えるには重い**。
 - **CLS / LCP 観点の見立て**。`font-display: swap` で CLS は抑制可能だが、現状すでに OS フォントで即時 paint しており LCP の改善幅は限定的と推定される。Lighthouse / WebPageTest による before/after の定量計測は、self-host を採用したい根拠が先に立ってからやるべき作業（先に計測しても、不採用根拠を覆す材料にはならない）。
 
 #### 再検討するトリガー
@@ -590,7 +590,7 @@ OGP 画像（`og:image` / `twitter:image`）は **PNG を採用** します。
 ### スコープの分担
 
 - 本セクションの方針確定と `SocialMeta.astro` のメタ整合（`og:image:type` 出力・width/height 検証）が #307。
-- ページ種別別 PNG の制作・`public/og/` への配置・既定 `imagePath` の PNG 切替は #308。
+- ページ種別別 PNG の制作と既定 `imagePath`（`/og/default.png`）の PNG 切替は #308。PNG は静的ファイルとして置かず、`site/src/pages/og/[type].png.ts` がビルド時に生成して `/og/<type>.png` で配信する（種別の定義は `site/src/lib/og-image.ts` の `OG_CARDS`）。
 - ページごとの OG 画像切り替えと smoke 検証は #309。
 
 ---
@@ -635,7 +635,8 @@ LP コンポーネントには、辞書（`site/src/i18n/{ja,en}.ts`）を経由
 - `site/src/components/GalleryPage.astro` — Gallery ページ（2 ペインカード + クライアントサイド SVG レンダリング。`site/src/pages/gallery.astro` 等は薄いラッパー）
 - `site/src/data/gallery-samples.json` — Gallery サンプルデータ
 - `site/src/components/ChangelogPage.astro` — リリース表示のテンプレート（`site/src/pages/changelog.astro` 等は薄いラッパー）
-- `site/src/lib/tdsl-wasm.ts` — Playground と Docs から WASM を呼ぶ唯一の経路
+- `site/src/lib/tdsl-wasm.ts` — ブラウザから WASM を呼ぶ経路（Playground と Gallery のクライアントサイドレンダリング）
+- `site/src/lib/tdsl-wasm-node.mts` — ビルド時に Node.js から WASM を呼ぶ経路（`TimelineEmbed.astro` と `lp/HeroSection.astro` の静的 SVG 生成）
 
 ---
 
