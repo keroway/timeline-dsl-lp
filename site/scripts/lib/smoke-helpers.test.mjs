@@ -8,10 +8,37 @@ import {
   findOgImageProblems,
   findPngProblems,
   findWasmFailureProblems,
+  parseArgs,
 } from "./smoke-helpers.mjs";
 
 const REQ = ['"@type":"Organization"', '"@type":"WebPage"'];
 const ld = (body) => `<script type="application/ld+json">${body}</script>`;
+
+describe("parseArgs --base-url (#959)", () => {
+  const options = { booleanFlags: ["browser"] };
+
+  it.each([
+    [["--base-url"]],
+    [["--base-url="]],
+    [["--base-url", ""]],
+    [["--base-url", "--browser"]],
+  ])("%j は値の指定ミスとして拒否する", (args) => {
+    expect(() => parseArgs(args, options)).toThrow(
+      "--base-url requires a non-empty value"
+    );
+  });
+
+  it.each([
+    [["--base-url", "https://example.com"]],
+    [["--base-url=https://example.com"]],
+  ])("%j は受理する", (args) => {
+    expect(parseArgs(args, options).baseUrl).toBe("https://example.com");
+  });
+
+  it("省略時は未指定のままにする", () => {
+    expect(parseArgs([], options).baseUrl).toBeUndefined();
+  });
+});
 
 describe("assertContentType (#958)", () => {
   it.each([
