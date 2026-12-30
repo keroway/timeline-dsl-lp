@@ -234,7 +234,12 @@ const t = getT(locale);
   const searchUi = document.getElementById("site-search-ui") as HTMLElement | null;
   let searchStyleLink: HTMLLinkElement | null = null;
 
-  if (searchHint) searchHint.textContent = getSearchShortcutHint();
+  if (searchHint) {
+    const hint = getSearchShortcutHint();
+    searchHint.textContent = hint;
+    // 表示中の文字列をアクセシブル名にも含める (WCAG 2.5.3 Label in Name)
+    searchBtn?.setAttribute("aria-label", `${hint} ${searchBtn.getAttribute("aria-label")}`);
+  }
 
   const initSearch = createRetryableInit(
     async () => {
