@@ -3,13 +3,13 @@ minimumReleaseAgeStrict: true
 
 overrides:
   esbuild: 0.28.2
-  # GHSA-37g9-w4hg-h9qr (ws <8.23.0) — cf > miniflare 経由の devDependency。
-  "ws@<8.23.0": ">=8.23.0 <9"
+  # GHSA-37g9-w4hg-h9qr (ws <8.23.0) / GHSA-rx28-c24h-x234 / GHSA-w7p6-25gg-jppr (ws <8.23.2、#999)
+  #   — cf > miniflare と lighthouse > puppeteer-core 経由の devDependency。
+  "ws@<8.23.2": ">=8.23.2 <9"
   fast-uri: 3.1.9
   js-yaml: 4.3.3
   tmp: 0.2.7
   undici: 7.30.5
-  uuid: 11.1.1
   yaml: 2.9.1
   # osv-scanner で検出した脆弱性のパッチレベル修正（GHSA-r28c-9q8g-f849 / GHSA-v422-hmwv-36x6）。
   # いずれも破壊的変更なし
