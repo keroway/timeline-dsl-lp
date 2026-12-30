@@ -23,7 +23,7 @@ CI（`.github/workflows/site-build.yml`）と同一のゲートをローカル�
 
 | コマンド          | 内容                                                                                                                                                                                                                                                                                                    |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm check`      | ブラウザ不要の高速ゲート。`lint` → `format:check` → `test:unit` → `build`（`smoke:wasm` → `astro check` → `astro build`）→ `bundle-size`                                                                                                                                                                |
+| `pnpm check`      | ブラウザ不要の高速ゲート。`lint` → `format:check` → `test:unit` → `build`（`smoke:wasm` → `astro check` → `astro build` → `smoke-catalog`: 生成済みルートと検査対象一覧を Vitest で照合）→ `bundle-size`                                                                                                |
 | `pnpm check:full` | 上記に加えて preview サーバを起動し、smoke:seo / smoke:i18n(:browser) / smoke:playground(:browser) / smoke:a11y / `test:visual` / Lighthouse CI を実行。成功・失敗・中断のいずれでも preview サーバを必ず停止します。Chromium の事前インストール（`pnpm exec playwright install chromium`）が必要です。 |
 
 CI は `pnpm check:full` を呼ばず、`site-build.yml` の `build` ジョブで各ゲートを個別のステップとして実行します。`smoke:i18n:browser` や `smoke:playground:browser` などのブラウザ系ゲートも含め、これらのステップが実行されるのは次のいずれかの場合です。

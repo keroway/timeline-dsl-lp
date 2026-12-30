@@ -48,7 +48,7 @@ pnpm smoke:playground           # Playground の HTTP smoke test
 pnpm smoke:a11y                 # 主要ページの axe-core 監査（Chromium が必要）
 pnpm lint
 pnpm format:check
-pnpm build                      # smoke:wasm → astro check → astro build
+pnpm build                      # smoke:wasm → astro check → astro build → smoke-catalog（vitest: 生成済みルートと検査対象一覧の照合）
 pnpm check                      # lint → format:check → test:unit → build → bundle-size（ローカル CI ミラー、ブラウザ不要）
 pnpm check:full                 # pnpm check + preview サーバ + 全ブラウザ/a11y/visual/Lighthouse ゲート
 pnpm preview
