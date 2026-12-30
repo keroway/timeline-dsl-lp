@@ -65,6 +65,8 @@ export interface PlaygroundEditorOptions {
   doc: string;
   /** doc が変更されるたびに呼ばれる（debounce 済みの再実行をキューイングする） */
   onDocChange: () => void;
+  /** 編集領域の aria-label（ページのロケールに合わせた文言） */
+  ariaLabel: string;
 }
 
 // Playground 用 CodeMirror エディタを生成して host にマウントする。
@@ -72,6 +74,7 @@ export function createPlaygroundEditor({
   host,
   doc,
   onDocChange,
+  ariaLabel,
 }: PlaygroundEditorOptions): EditorView {
   return new EditorView({
     state: EditorState.create({
@@ -90,7 +93,7 @@ export function createPlaygroundEditor({
           if (update.docChanged) onDocChange();
         }),
         EditorView.contentAttributes.of({
-          "aria-label": "Timeline DSL source editor",
+          "aria-label": ariaLabel,
           "data-smoke": "playground-editor-input",
         }),
         darkTheme,

@@ -34,6 +34,7 @@ export function buildPlaygroundMsgs(t: ReturnType<typeof getT>) {
     diagnosticsCounts: t("playground.diagnostics.counts"),
     diagnosticsGlobal: t("playground.diagnostics.global"),
     editorLines: t("playground.editor.lines"),
+    editorAriaLabel: t("playground.editor.aria_label"),
     previewMetaChecking: t("playground.preview.meta_checking"),
     previewMetaKept: t("playground.preview.meta_kept"),
     previewMetaNone: t("playground.preview.meta_none"),

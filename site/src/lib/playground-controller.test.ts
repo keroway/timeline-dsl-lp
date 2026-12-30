@@ -37,11 +37,16 @@ vi.mock("./playground-share", () => ({
 
 const editorDispatch = vi.fn();
 
+const createEditor = vi.fn();
+
 vi.mock("./playground-editor", () => ({
-  createPlaygroundEditor: () => ({
-    state: { doc: { toString: () => "event x", length: 7, lines: 1 } },
-    dispatch: (...args: unknown[]) => editorDispatch(...args),
-  }),
+  createPlaygroundEditor: (options: unknown) => {
+    createEditor(options);
+    return {
+      state: { doc: { toString: () => "event x", length: 7, lines: 1 } },
+      dispatch: (...args: unknown[]) => editorDispatch(...args),
+    };
+  },
 }));
 
 import {
@@ -83,6 +88,7 @@ const MSGS = {
   diagnosticsCounts: "エラー {errors} 件 / 警告 {warnings} 件 / 情報 {info} 件",
   diagnosticsGlobal: "全体",
   editorLines: "{count} 行",
+  editorAriaLabel: "ソースエディタ",
   previewMetaChecking: "検証中",
   previewMetaKept: "直前のプレビューを保持",
   previewMetaNone: "プレビューなし",
@@ -128,6 +134,7 @@ beforeEach(() => {
   extractSourceFromLocation.mockReset();
   extractSourceFromLocation.mockResolvedValue({ status: "none" });
   editorDispatch.mockReset();
+  createEditor.mockReset();
 });
 
 // initPlayground は内容の変更から 420ms 後に runPlayground を実行する。待たずに終わるテストが
@@ -164,6 +171,17 @@ describe("initPlayground runPlayground の状態分岐", () => {
     expect(setTdslWasmMessages).toHaveBeenCalledWith({
       fallback: MSGS.wasmFallback,
     });
+  });
+
+  it("エディタへ i18n 化された aria-label を渡す", () => {
+    setupDom();
+    checkTdslSource.mockResolvedValue([]);
+
+    initPlayground();
+
+    expect(createEditor).toHaveBeenCalledWith(
+      expect.objectContaining({ ariaLabel: MSGS.editorAriaLabel })
+    );
   });
 
   it("診断なし＆描画成功なら ready 状態になる", async () => {
