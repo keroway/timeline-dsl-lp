@@ -89,6 +89,7 @@ async function main() {
   const [checkStep, ...browserSteps] = STEPS;
   await runStep(checkStep);
 
+  await assertPortFree();
   const preview = startPreview();
   try {
     await waitForReady(preview);
@@ -122,13 +123,35 @@ function runStep({ name, cmd: [command, args], env }) {
   });
 }
 
+// `--ignore-lock` は astro の lock 確認も省くため、使用中のポートはここで弾く。
+// preview は別ポートへ移るだけなので、放置すると既存サーバーを検査してしまう。
+async function assertPortFree() {
+  try {
+    await fetch(BASE_URL, {
+      redirect: "manual",
+      signal: AbortSignal.timeout(READY_POLL_INTERVAL_MS),
+    });
+  } catch {
+    return;
+  }
+  throw new Error(
+    `${BASE_URL} is already in use; stop that server or set PORT to a free port`
+  );
+}
+
 function startPreview() {
   console.log(`\n▶ Starting preview server on ${BASE_URL}`);
+  // AI エージェントから実行すると astro preview は自動でバックグラウンド化し、
+  // SIGTERM が実サーバーに届かない。--ignore-lock でフォアグラウンドに固定する (#973)。
   return track(
-    spawn(resolveCommand("pnpm"), ["preview", "--port", String(PORT)], {
-      stdio: "inherit",
-      env: { ...process.env, PORT: String(PORT) },
-    })
+    spawn(
+      resolveCommand("pnpm"),
+      ["preview", "--port", String(PORT), "--ignore-lock"],
+      {
+        stdio: "inherit",
+        env: { ...process.env, PORT: String(PORT) },
+      }
+    )
   );
 }
 
