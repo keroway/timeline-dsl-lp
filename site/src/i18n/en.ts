@@ -7,6 +7,7 @@ export const en = {
   "nav.docs": "Docs",
   "nav.changelog": "Changelog",
   "nav.github": "GitHub",
+  "nav.primary.aria_label": "Primary navigation",
   "nav.search.aria_label": "Search",
   "nav.search.not_built":
     "Search is unavailable right now. Please try again later.",
@@ -313,6 +314,7 @@ export const en = {
     "{errors} errors / {warnings} warnings / {info} info",
   "playground.diagnostics.global": "global",
   "playground.editor.lines": "{count} lines",
+  "playground.editor.aria_label": "Timeline DSL source editor",
   "playground.preview.meta_checking": "checking",
   "playground.preview.meta_kept": "previous preview kept",
   "playground.preview.meta_none": "no preview",

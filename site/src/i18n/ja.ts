@@ -5,6 +5,7 @@ export const ja = {
   "nav.docs": "Docs",
   "nav.changelog": "Changelog",
   "nav.github": "GitHub",
+  "nav.primary.aria_label": "メインナビゲーション",
   "nav.search.aria_label": "検索",
   "nav.search.not_built":
     "検索を利用できません。しばらくしてから再度お試しください。",
@@ -310,6 +311,7 @@ export const ja = {
     "エラー {errors} 件 / 警告 {warnings} 件 / 情報 {info} 件",
   "playground.diagnostics.global": "全体",
   "playground.editor.lines": "{count} 行",
+  "playground.editor.aria_label": "Timeline DSL ソースエディタ",
   "playground.preview.meta_checking": "検証中",
   "playground.preview.meta_kept": "直前のプレビューを保持",
   "playground.preview.meta_none": "プレビューなし",

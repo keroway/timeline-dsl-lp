@@ -40,7 +40,7 @@ const siteNavItems = TOP_NAV.filter(
   <div class="title-wrapper sl-flex">
     <SiteTitle />
   </div>
-  <nav class="site-nav sl-hidden md:sl-flex print:hidden" aria-label="Primary navigation">
+  <nav class="site-nav sl-hidden md:sl-flex print:hidden" aria-label={t("nav.primary.aria_label")}>
     {
       siteNavItems.map((item) => (
         <a href={item.href(locale)} aria-current={item.isActive(currentPath) ? "page" : undefined}>

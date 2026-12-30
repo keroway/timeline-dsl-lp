@@ -7,6 +7,8 @@ import { createPlaygroundEditor } from "./playground-editor";
 // playground-controller.test.ts は createPlaygroundEditor を mock するため、
 // ここが本ファイルの唯一の実マウント経路になる。
 
+const ARIA_LABEL = "Timeline DSL ソースエディタ";
+
 function mountHost(): HTMLElement {
   const host = document.createElement("div");
   document.body.appendChild(host);
@@ -24,6 +26,7 @@ describe("createPlaygroundEditor", () => {
       host,
       doc: "event x",
       onDocChange: vi.fn(),
+      ariaLabel: ARIA_LABEL,
     });
 
     expect(view).toBeInstanceOf(EditorView);
@@ -41,6 +44,7 @@ describe("createPlaygroundEditor", () => {
       host,
       doc: "event a\nevent b\nevent c",
       onDocChange: vi.fn(),
+      ariaLabel: ARIA_LABEL,
     });
 
     expect(view.state.doc.lines).toBe(3);
@@ -56,6 +60,7 @@ describe("createPlaygroundEditor", () => {
       host,
       doc: "",
       onDocChange: vi.fn(),
+      ariaLabel: ARIA_LABEL,
     });
 
     expect(view.state.tabSize).toBe(4);
@@ -69,12 +74,11 @@ describe("createPlaygroundEditor", () => {
       host,
       doc: "event x",
       onDocChange: vi.fn(),
+      ariaLabel: ARIA_LABEL,
     });
 
     const content = host.querySelector(".cm-content");
-    expect(content?.getAttribute("aria-label")).toBe(
-      "Timeline DSL source editor"
-    );
+    expect(content?.getAttribute("aria-label")).toBe(ARIA_LABEL);
     expect(content?.getAttribute("data-smoke")).toBe("playground-editor-input");
 
     view.destroy();
@@ -87,6 +91,7 @@ describe("createPlaygroundEditor", () => {
       host,
       doc: "event x",
       onDocChange,
+      ariaLabel: ARIA_LABEL,
     });
 
     view.dispatch({
@@ -106,6 +111,7 @@ describe("createPlaygroundEditor", () => {
       host,
       doc: "event x",
       onDocChange,
+      ariaLabel: ARIA_LABEL,
     });
 
     // 選択範囲だけ動かす（docChanged=false）
@@ -122,6 +128,7 @@ describe("createPlaygroundEditor", () => {
       host,
       doc: "event x",
       onDocChange: vi.fn(),
+      ariaLabel: ARIA_LABEL,
     });
 
     // dark: true の theme により EditorView.darkTheme facet が立つ

@@ -669,6 +669,7 @@ export function initPlayground(): void {
   const view = createPlaygroundEditor({
     host: editorHost,
     doc: samples[0].source,
+    ariaLabel: msgs.editorAriaLabel,
     onDocChange: () => {
       if (!applyingSource) {
         shareRestoreSuperseded = true;

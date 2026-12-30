@@ -141,6 +141,34 @@ async function smokeHttpSurface(rootUrl) {
     }
   }
 
+  // Regression guard (#996): ヘッダーナビと Playground エディタの aria-label は
+  // ページの locale に一致する。エディタはクライアントで生成するため、ここでは
+  // ページに埋め込むメッセージを検査する。
+  for (const [prefix, dict] of [
+    ["", ja],
+    ["/en", en],
+  ]) {
+    for (const [path, expected] of [
+      [`${prefix}/`, `aria-label="${dict["nav.primary.aria_label"]}"`],
+      [
+        `${prefix}/docs/quick-start/`,
+        `aria-label="${dict["nav.primary.aria_label"]}"`,
+      ],
+      [
+        `${prefix}/playground/`,
+        `"editorAriaLabel":"${dict["playground.editor.aria_label"]}"`,
+      ],
+    ]) {
+      const res = await get(`${rootUrl}${path}`);
+      assertStatus(res, path);
+      assertIncludes(
+        await res.text(),
+        expected,
+        `${path} must use ${expected}`
+      );
+    }
+  }
+
   // Showcase pages (both locales)
   const jaShowcaseRes = await get(`${rootUrl}/showcase/`);
   assertStatus(jaShowcaseRes, "/showcase/");
