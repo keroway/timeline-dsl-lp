@@ -80,6 +80,28 @@ describe.skipIf(!hasBuildOutput)("changelog build output", () => {
   });
 });
 
+// Cloudflare の 404-page は最も近い階層の 404.html を返すため、言語ごとに 1 件必要。
+describe.skipIf(!hasBuildOutput)("404 build output", () => {
+  const isEnPath = (path: string) => /^\/en(\/|$)/.test(path);
+  const pages = [
+    { file: "404.html", lang: "ja", isEn: false },
+    { file: "en/404.html", lang: "en", isEn: true },
+  ];
+
+  it.each(pages)("$file is localized", ({ file, lang, isEn }) => {
+    const html = readFileSync(join(DIST_ROOT, file), "utf8");
+    // ページ遷移のリンクだけを対象にする（拡張子付きの静的アセットは言語共通）。
+    const links = [...html.matchAll(/<a\s[^>]*href="(\/[^"]*)"/g)].map(
+      (m) => m[1]
+    );
+
+    expect(html).toContain(`<html lang="${lang}"`);
+    expect(links).not.toEqual([]);
+    expect(links.filter((path) => isEnPath(path) !== isEn)).toEqual([]);
+    expect(html).not.toMatch(/hreflang=/);
+  });
+});
+
 // `test:unit` は build より先に走るため、dist がない通常の単体テストでは実行しない。
 // `pnpm build` の最後でこのテストを再実行し、Astro が実際に生成したルートを検証する。
 describe.skipIf(!hasBuildOutput)("smoke catalog site coverage", () => {

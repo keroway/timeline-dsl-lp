@@ -1,3 +1,4 @@
+import { rename, rmdir } from "node:fs/promises";
 import { unified } from "@astrojs/markdown-remark";
 import sitemap from "@astrojs/sitemap";
 import starlight from "@astrojs/starlight";
@@ -10,6 +11,21 @@ import tdslGrammar from "./src/lib/tdsl.tmLanguage.json" with { type: "json" };
 // dev / preview のリッスンポート。PORT env があればそれを使い (portless が割り当てる
 // エフェメラルポートに追従)、無ければ従来通り 4321。
 const devServerPort = process.env.PORT ? Number(process.env.PORT) : 4321;
+
+// Astro が `<name>.html` で出力するのはルートの /404 だけで、src/pages/en/404.astro は
+// en/404/index.html になる。Cloudflare の 404-page は en/404.html を探すので移し替える。
+const en404Output = {
+  name: "en-404-output",
+  hooks: {
+    "astro:build:done": async ({ dir }) => {
+      await rename(
+        new URL("en/404/index.html", dir),
+        new URL("en/404.html", dir)
+      );
+      await rmdir(new URL("en/404/", dir));
+    },
+  },
+};
 
 export default defineConfig({
   site: "https://tdsl.keroway.com",
@@ -215,5 +231,6 @@ export default defineConfig({
         },
       ],
     }),
+    en404Output,
   ],
 });
