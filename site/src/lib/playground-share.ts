@@ -67,9 +67,7 @@ export async function decodeShareSource(encoded: string): Promise<string> {
 }
 
 export type ExtractSourceResult =
-  | { status: "ok"; source: string }
-  | { status: "invalid" }
-  | { status: "none" };
+  { status: "ok"; source: string } | { status: "invalid" } | { status: "none" };
 
 export async function extractSourceFromLocation(
   search: string
