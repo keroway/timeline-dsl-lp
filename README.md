@@ -48,7 +48,7 @@ pnpm smoke:playground           # HTTP smoke test for Playground
 pnpm smoke:a11y                 # axe-core audit for key pages (requires Chromium)
 pnpm lint
 pnpm format:check
-pnpm build                      # smoke:wasm → astro check → astro build
+pnpm build                      # smoke:wasm → astro check → astro build → smoke-catalog (vitest: built routes vs. smoke catalogs)
 pnpm check                      # lint → format:check → test:unit → build → bundle-size (local CI mirror, non-browser)
 pnpm check:full                 # pnpm check + preview server + all browser/a11y/visual/Lighthouse gates
 pnpm preview
