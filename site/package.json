@@ -4,7 +4,7 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "packageManager": "pnpm@12.26.0+sha512.5b4e5e08e703dcbc8bfe091e747d1cf70b3449d96da39137b050cb4904f3eaa4ce3cf9e45fb09a3290a64f03d8e8b370f95b90ef9a937fd00fb39f83348345a9",
+  "packageManager": "pnpm@12.31.0+sha512.90cdfee8c65ef9820815252693b0ca14d16bb15283fb5729d82b37dc33c46f69a0dc2539c0cca8a7f737a5a1e20a351d630611ce0809504f824daa7e36f4b9d0",
   "engines": {
     "node": ">=26"
   },
@@ -36,14 +36,14 @@
     "format:check": "biome format . && prettier --check \"**/*.{astro,md,mdx}\""
   },
   "dependencies": {
-    "@astrojs/markdown-remark": "7.3.10",
+    "@astrojs/markdown-remark": "7.4.0",
     "@astrojs/sitemap": "^3.7.3",
-    "@astrojs/starlight": "0.43.2",
+    "@astrojs/starlight": "0.43.4",
     "@codemirror/commands": "^6.10.3",
     "@codemirror/language": "^6.12.3",
     "@codemirror/state": "^6.6.0",
     "@codemirror/view": "^6.43.0",
-    "astro": "7.4.14",
+    "astro": "7.5.3",
     "rehype-sanitize": "6.0.0",
     "starlight-llms-txt": "^0.12.0",
     "starlight-md-txt": "^0.2.0",
@@ -55,7 +55,7 @@
     "@biomejs/biome": "^2.5.4",
     "@lhci/cli": "^0.16.1",
     "@resvg/resvg-js": "^2.6.2",
-    "cf": "1.1.0",
+    "cf": "1.4.0",
     "jsdom": "^29.1.1",
     "lefthook": "^2.1.10",
     "playwright": "^1.60.0",

@@ -10,7 +10,7 @@ export const en = {
   "nav.search.aria_label": "Search",
   "nav.search.not_built":
     "Search is unavailable right now. Please try again later.",
-  "nav.lang_toggle.aria_label": "Switch language to Japanese",
+  "nav.lang_toggle.aria_label": "JP: Switch language to Japanese",
   "nav.theme_toggle.aria_label": "Switch theme",
   "nav.theme.auto": "Auto",
   "nav.theme.light": "Light",
@@ -286,8 +286,7 @@ export const en = {
   "playground.toolbar.save_svg": "Save .svg",
   "playground.toolbar.save_html": "Save HTML",
   "playground.toolbar.copy_link": "Copy as link",
-  "playground.toolbar.copy_link_aria":
-    "Copy a shareable link containing the current source",
+  "playground.toolbar.copy_link_aria": "Copy as link with the current source",
   "playground.toolbar.aria_label": "Playground controls",
   "playground.workspace.aria_label": "Timeline DSL editor and preview",
   "playground.share.copy_success": "Shareable link copied",
