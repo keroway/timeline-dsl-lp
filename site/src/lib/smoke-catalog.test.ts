@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -53,6 +53,26 @@ describe("routesFromEntries", () => {
       "/en/",
       "/en/new-page/",
     ]);
+  });
+});
+
+describe.skipIf(!hasBuildOutput)("changelog build output", () => {
+  const pages = ["changelog/index.html", "en/changelog/index.html"];
+  const read = (page: string) => readFileSync(join(DIST_ROOT, page), "utf8");
+
+  it.each(pages)("%s has no duplicate ids", (page) => {
+    const ids = [...read(page).matchAll(/\sid="([^"]*)"/g)].map((m) => m[1]);
+
+    expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
+  });
+
+  // main 内の h2 はページ見出し "Releases" の 1 件、h3 はリリース名だけ。
+  it.each(pages)("%s keeps release note headings below h3", (page) => {
+    const html = read(page).match(/<main[\s\S]*<\/main>/)?.[0] ?? "";
+    const releaseCount = html.match(/<article class="release-item"/g)?.length;
+
+    expect(html.match(/<h2[\s>]/g)).toHaveLength(1);
+    expect(html.match(/<h3[\s>]/g)).toHaveLength(releaseCount ?? 0);
   });
 });
 

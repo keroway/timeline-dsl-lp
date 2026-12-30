@@ -58,18 +58,18 @@
   margin-bottom: 0;
 }
 
-.release-notes h2,
-.release-notes h3 {
+.release-notes h4,
+.release-notes h5 {
   color: var(--color-ink);
   line-height: 1.25;
 }
 
-.release-notes h2 {
+.release-notes h4 {
   margin: 0 0 0.75rem;
   font-size: 1.05rem;
 }
 
-.release-notes h3 {
+.release-notes h5 {
   margin: var(--space-md) 0 0.55rem;
   font-size: 1rem;
 }

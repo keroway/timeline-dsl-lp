@@ -1,8 +1,9 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import "../styles/changelog.css";
-import { createMarkdownProcessor } from "@astrojs/markdown-remark";
+import { createMarkdownProcessor, rehypeHeadingIds } from "@astrojs/markdown-remark";
 import rehypeSanitize from "rehype-sanitize";
+import { rehypeReleaseNotes } from "../lib/rehype-release-notes";
 import { latest, releases, fetchedAt as rawFetchedAt, repository } from "../data/releases";
 import { getT, interpolate, type Locale } from "../i18n/index";
 import { changelogLd } from "../lib/seo-jsonld";
@@ -22,7 +23,7 @@ const changelogJsonLd = changelogLd({ siteUrl, pathname, locale, releases });
 
 const markdownProcessor = await createMarkdownProcessor({
   gfm: true,
-  rehypePlugins: [rehypeSanitize],
+  rehypePlugins: [rehypeSanitize, rehypeHeadingIds, rehypeReleaseNotes],
   syntaxHighlight: false,
 });
 
@@ -30,7 +31,13 @@ const fetchedAt = formatDate(rawFetchedAt, locale) || t("changelog.fetched_at.un
 const renderedReleases = await Promise.all(
   releases.map(async (release) => ({
     ...release,
-    bodyHtml: release.body ? (await markdownProcessor.render(release.body)).code : "",
+    bodyHtml: release.body
+      ? (
+          await markdownProcessor.render(release.body, {
+            frontmatter: { tagName: release.tagName },
+          })
+        ).code
+      : "",
   })),
 );
 ---
