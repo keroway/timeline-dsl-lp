@@ -9,10 +9,18 @@ description: このドキュメントサイトを Cloudflare Workers で公開�
 
 ## 実行タイミング
 
-| Trigger          | workflow                      | 公開先                   |
-| ---------------- | ----------------------------- | ------------------------ |
-| `pull_request`   | `site-build.yml` の `preview` | PR ごとのプレビュー URL  |
-| `push` to `main` | `deploy.yml`                  | https://tdsl.keroway.com |
+| Trigger                    | workflow                      | 公開先                   |
+| -------------------------- | ----------------------------- | ------------------------ |
+| `pull_request`（条件あり） | `site-build.yml` の `preview` | PR ごとのプレビュー URL  |
+| `push` to `main`           | `deploy.yml`                  | https://tdsl.keroway.com |
+
+プレビュー URL が作られるのは、次の条件をすべて満たす pull request だけです。
+
+- `site/**`、`.github/**`、`DESIGN.md` のいずれかを変更している
+- fork ではなく、このリポジトリ内のブランチから出している
+- workflow を起動した actor が `renovate[bot]` でも `dependabot[bot]` でもない
+
+`workflow_dispatch` の手動実行ではプレビューを作りません。対象外の PR にはプレビュー URL のコメントが付かないため、下の[ローカル確認](#ローカル確認)の手順で確認します。
 
 設定は `site/cloudflare.config.ts` です。必要な GitHub Secrets は `CLOUDFLARE_API_TOKEN`（Worker `timeline-dsl-lp` の Editor 権限）と `CLOUDFLARE_ACCOUNT_ID` です。前の版に戻すには、本番に配信した履歴から版を選び、その版でデプロイを作ります。
 
@@ -38,7 +46,7 @@ PLAYGROUND_BASE_URL="https://<preview>.workers.dev" pnpm smoke:playground
 
 `smoke:playground` は `/playground/`、`/wasm/tdsl_wasm.js`、`/wasm/tdsl_wasm_bg.wasm` を HTTP で確認します。WASM asset の 404、`.wasm` の MIME type 不一致、未バージョン asset に対する強すぎる cache policy がある場合は失敗します。
 
-Playground の画面操作まで確認する場合は Playwright package と Chromium を利用できる環境で browser smoke を実行します。CI（`Site build` workflow）は Chromium をインストールし、この browser smoke を含むブラウザ系ゲートを必須チェックとして実行します。`deploy.yml` の `pnpm build` では Playwright を使いません。この browser smoke はスクリーンショットを生成せず、artifact として repo には残しません。
+Playground の画面操作まで確認する場合は Playwright package と Chromium を利用できる環境で browser smoke を実行します。CI（`Site build` workflow）は、[コントリビューター向け](/docs/contributing/)に記載した条件に当たる場合、Chromium をインストールし、この browser smoke を含むブラウザ系ゲートを必須チェックの中で実行します。`deploy.yml` の `pnpm build` では Playwright を使いません。この browser smoke はスクリーンショットを生成せず、artifact として repo には残しません。
 
 ```sh
 cd site

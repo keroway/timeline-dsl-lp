@@ -26,7 +26,12 @@ Two aggregate commands reproduce the same gates CI runs (`.github/workflows/site
 | `pnpm check`      | Fast, non-browser gate. `lint` → `format:check` → `test:unit` → `build` (`smoke:wasm` → `astro check` → `astro build`) → `bundle-size`                                                                                                                                                   |
 | `pnpm check:full` | Everything above, plus a preview server and smoke:seo / smoke:i18n(:browser) / smoke:playground(:browser) / smoke:a11y / `test:visual` / Lighthouse CI. Always stops the preview server, on success, failure, or interruption. Needs Chromium (`pnpm exec playwright install chromium`). |
 
-`pnpm check:full` includes `smoke:i18n:browser` and `smoke:playground:browser`, and **these do run in CI** (browser gates are never skipped there). Individual commands (`pnpm smoke:wasm` / `smoke:playground` / `smoke:i18n` / `smoke:seo`, etc.) remain runnable on their own.
+CI does not call `pnpm check:full`; the `build` job in `site-build.yml` runs each gate as its own step. These steps, including the browser gates such as `smoke:i18n:browser` and `smoke:playground:browser`, run only in the following cases.
+
+- A pull request or a push to `main` changes `site/**`, `.github/**`, or `DESIGN.md`
+- The workflow is run manually with `workflow_dispatch`
+
+Otherwise (for example, a change to `README.md` only), the gates are skipped and the `build` check still succeeds. Individual commands (`pnpm smoke:wasm` / `smoke:playground` / `smoke:i18n` / `smoke:seo`, etc.) remain runnable on their own.
 
 If you change the LP's layout, colors, or typography, run `pnpm test:visual` on its own, confirm the diff is an intended change, then update the baselines with `pnpm test:visual:update`. Baseline image changes need visual review and should be included in the PR (`pnpm test:visual` itself also runs in CI under the `RUN_FULL` condition).
 
@@ -36,7 +41,7 @@ If you change the LP's layout, colors, or typography, run `pnpm test:visual` on 
 - Always link the issue with `Closes #N` in the PR body, and keep the PR title within 70 characters.
 - Split the PR when a change spans multiple concerns (1 PR = 1 logical change).
 - Force-pushing to main is forbidden (it breaks the CI history and the deployment history).
-- Confirm the `Preview Deploy` job is green before merging.
+- For pull requests that get a `Preview Deploy` job, confirm it is green before merging (see [Site Deployment](/en/docs/deployment/) for the conditions).
 
 ## i18n pairs and design tokens
 

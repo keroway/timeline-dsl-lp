@@ -9,10 +9,18 @@ GitHub Actions deploys this documentation site to Cloudflare Workers Static Asse
 
 ## When it runs
 
-| Trigger          | Workflow                      | Destination              |
-| ---------------- | ----------------------------- | ------------------------ |
-| `pull_request`   | `preview` in `site-build.yml` | A preview URL per PR     |
-| `push` to `main` | `deploy.yml`                  | https://tdsl.keroway.com |
+| Trigger                      | Workflow                      | Destination              |
+| ---------------------------- | ----------------------------- | ------------------------ |
+| `pull_request` (conditional) | `preview` in `site-build.yml` | A preview URL per PR     |
+| `push` to `main`             | `deploy.yml`                  | https://tdsl.keroway.com |
+
+A preview URL is created only for pull requests that meet all of the following conditions.
+
+- It changes `site/**`, `.github/**`, or `DESIGN.md`
+- It comes from a branch in this repository, not from a fork
+- The actor that triggered the workflow is neither `renovate[bot]` nor `dependabot[bot]`
+
+A manual `workflow_dispatch` run creates no preview. Other pull requests get no preview URL comment, so check them with the steps in [Local verification](#local-verification) below.
 
 The configuration is `site/cloudflare.config.ts`. The required GitHub Secrets are `CLOUDFLARE_API_TOKEN` (Editor on the Worker `timeline-dsl-lp`) and `CLOUDFLARE_ACCOUNT_ID`. To return to an earlier version, pick it from the production deployment history and create a deployment with it.
 
@@ -38,7 +46,7 @@ PLAYGROUND_BASE_URL="https://<preview>.workers.dev" pnpm smoke:playground
 
 `smoke:playground` verifies `/playground/`, `/wasm/tdsl_wasm.js`, and `/wasm/tdsl_wasm_bg.wasm` over HTTP. It will fail if WASM assets return 404, if the `.wasm` MIME type is mismatched, or if an overly aggressive cache policy is applied to unversioned assets.
 
-To verify Playground screen interactions, run the browser smoke in an environment where the Playwright package and Chromium are available. CI (the `Site build` workflow) installs Chromium and runs the browser gates, including this browser smoke, as part of a required check. `pnpm build` in `deploy.yml` does not use Playwright. This browser smoke does not generate screenshots, and none are kept as artifacts in the repo.
+To verify Playground screen interactions, run the browser smoke in an environment where the Playwright package and Chromium are available. When the conditions listed in [Contributing](/en/docs/contributing/) apply, CI (the `Site build` workflow) installs Chromium and runs the browser gates, including this browser smoke, as part of a required check. `pnpm build` in `deploy.yml` does not use Playwright. This browser smoke does not generate screenshots, and none are kept as artifacts in the repo.
 
 ```sh
 cd site
