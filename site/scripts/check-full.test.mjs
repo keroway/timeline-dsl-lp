@@ -67,6 +67,9 @@ async function runInSandbox({
     fetch: async (url, fetchOptions) => {
       // preview 起動前の fetch はポートの空き確認。
       if (spawnCount < 2) {
+        if (portBusy === "slow") {
+          throw new DOMException("timed out", "TimeoutError");
+        }
         if (portBusy) {
           return { status: 404 };
         }
@@ -168,17 +171,23 @@ describe("check-full.mjs の preview server ライフサイクル", () => {
     ]);
   });
 
-  it("ポートが使用中なら preview を起動せず失敗終了する (#973)", async () => {
-    const result = await runInSandbox({
-      readyOnFirstFetch: true,
-      dateStepMs: 1,
-      portBusy: true,
-    });
+  it.each([
+    ["応答がある", true],
+    ["応答がタイムアウトする", "slow"],
+  ])(
+    "ポートの確認で%sなら preview を起動せず失敗終了する (#973)",
+    async (_label, portBusy) => {
+      const result = await runInSandbox({
+        readyOnFirstFetch: true,
+        dateStepMs: 1,
+        portBusy,
+      });
 
-    expect(result.exitCode).toBe(1);
-    expect(result.spawnCount).toBe(1); // check step のみ
-    expect(result.logs.join("\n")).toContain("already in use");
-  });
+      expect(result.exitCode).toBe(1);
+      expect(result.spawnCount).toBe(1); // check step のみ
+      expect(result.logs.join("\n")).toContain("already in use");
+    }
+  );
 
   it("締切後に届いた 200 応答を ready とみなさず失敗終了する (#857)", async () => {
     const result = await runInSandbox({

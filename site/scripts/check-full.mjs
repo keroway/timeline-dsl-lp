@@ -131,8 +131,11 @@ async function assertPortFree() {
       redirect: "manual",
       signal: AbortSignal.timeout(READY_POLL_INTERVAL_MS),
     });
-  } catch {
-    return;
+  } catch (error) {
+    // 応答が遅いだけの既存サーバーはタイムアウトになるので、使用中とみなす。
+    if (error.name !== "TimeoutError") {
+      return;
+    }
   }
   throw new Error(
     `${BASE_URL} is already in use; stop that server or set PORT to a free port`
