@@ -10,6 +10,7 @@ import {
   assertIncludes,
   assertStatus,
   DEFAULT_BASE_URL,
+  findHreflangProblems,
   findJsonLdProblems,
   findLlmsBodyProblems,
   findOgImageProblems,
@@ -40,16 +41,14 @@ async function smokeSeo(rootUrl) {
     const res = await get(`${rootUrl}${path}`);
     assertStatus(res, path);
     const html = await res.text();
-    assertIncludes(html, 'hreflang="ja"', `${path} must include hreflang=ja`);
-    assertIncludes(html, 'hreflang="en"', `${path} must include hreflang=en`);
-    assertIncludes(
-      html,
-      'hreflang="x-default"',
-      `${path} must include hreflang=x-default`
-    );
+    // href は Astro.site（本番 origin）で出力されるため、preview origin とは比較しない。
+    const problems = findHreflangProblems(html, path, PRODUCTION_ORIGIN);
+    if (problems.length > 0) {
+      throw new Error(`${path} ${problems.join(" / ")}`);
+    }
   }
   console.log(
-    `hreflang: 3 tags confirmed on ${HREFLANG_PATHS.length} pages. ✓`
+    `hreflang: 3 links and their hrefs confirmed on ${HREFLANG_PATHS.length} pages. ✓`
   );
 
   for (const { path, required } of JSONLD_TARGETS) {

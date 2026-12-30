@@ -155,22 +155,54 @@ export function findJsonLdProblems(html, required) {
 // jsdom 等の HTML パーサーは import 時に undici のグローバル dispatcher を差し替え、
 // 組み込み fetch の圧縮レスポンス展開を壊すため、この共通ヘルパーでは使わない。
 export function extractMetaContents(html, key, value) {
+  return extractTagAttributes(html, "meta")
+    .filter((attrs) => attrs.get(key) === value && attrs.has("content"))
+    .map((attrs) => attrs.get("content"));
+}
+
+// HTML コメントと生テキスト要素の中身を除いた tagName 要素の属性一覧を返す。
+function extractTagAttributes(html, tagName) {
   const visible = html
     .replace(/<!--[\s\S]*?-->/g, "")
     .replace(/<(script|style|textarea|title)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, "");
-  const contents = [];
-  for (const [tag] of visible.matchAll(/<meta\b[^>]*>/gi)) {
-    const attrs = new Map();
-    for (const [, name, , dq, sq, bare] of tag.matchAll(
-      /([^\s=/>]+)\s*=\s*("([^"]*)"|'([^']*)'|([^\s>]+))/g
-    )) {
-      attrs.set(name.toLowerCase(), dq ?? sq ?? bare);
+  return [...visible.matchAll(new RegExp(`<${tagName}\\b[^>]*>`, "gi"))].map(
+    ([tag]) => {
+      const attrs = new Map();
+      for (const [, name, , dq, sq, bare] of tag.matchAll(
+        /([^\s=/>]+)\s*=\s*("([^"]*)"|'([^']*)'|([^\s>]+))/g
+      )) {
+        attrs.set(name.toLowerCase(), dq ?? sq ?? bare);
+      }
+      return attrs;
     }
-    if (attrs.get(key) === value && attrs.has("content")) {
-      contents.push(attrs.get("content"));
+  );
+}
+
+// ページの alternate リンクが、path から導く日英 URL を指すかを判定する純粋関数（#957）。
+// x-default は日本語 URL（BaseLayout.astro / Starlight の出力と同じ）。
+export function findHreflangProblems(html, path, origin) {
+  const rootPath = path.startsWith("/en/") ? path.slice(3) : path;
+  const ja = new URL(rootPath, origin).href;
+  const en = new URL(`/en${rootPath}`, origin).href;
+  const alternates = extractTagAttributes(html, "link").filter(
+    (attrs) => attrs.get("rel") === "alternate"
+  );
+  const problems = [];
+  for (const [lang, expected] of [
+    ["ja", ja],
+    ["en", en],
+    ["x-default", ja],
+  ]) {
+    const links = alternates.filter((attrs) => attrs.get("hreflang") === lang);
+    if (links.length !== 1) {
+      problems.push(`hreflang=${lang} のリンクが ${links.length} 個です`);
+    } else if (links[0].get("href") !== expected) {
+      problems.push(
+        `hreflang=${lang} の href が ${links[0].get("href") ?? "(なし)"} です（期待 ${expected}）`
+      );
     }
   }
-  return contents;
+  return problems;
 }
 
 // og:image の meta content 自体が期待パス image を指すかを判定する純粋関数（#877）。

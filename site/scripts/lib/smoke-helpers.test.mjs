@@ -2,6 +2,7 @@ import { crc32, deflateSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import {
   assertContentType,
+  findHreflangProblems,
   findJsonLdProblems,
   findLlmsBodyProblems,
   findOgImageProblems,
@@ -33,6 +34,45 @@ describe("assertContentType (#958)", () => {
     expect(() =>
       assertContentType(response, "asset", [expected])
     ).not.toThrow();
+  });
+});
+
+describe("findHreflangProblems (#957)", () => {
+  const ORIGIN = "https://example.com";
+  const link = (lang, href) =>
+    `<link rel="alternate" hreflang="${lang}"${href ? ` href="${href}"` : ""}/>`;
+  const page = (ja, en, xDefault) =>
+    link("ja", ja) + link("en", en) + link("x-default", xDefault);
+  const JA = `${ORIGIN}/docs/`;
+  const EN = `${ORIGIN}/en/docs/`;
+
+  it.each(["/docs/", "/en/docs/"])("%s の正しいペアを受理する", (path) => {
+    expect(findHreflangProblems(page(JA, EN, JA), path, ORIGIN)).toEqual([]);
+  });
+
+  it("全件 /wrong/ を拒否する", () => {
+    const wrong = `${ORIGIN}/wrong/`;
+    expect(
+      findHreflangProblems(page(wrong, wrong, wrong), "/docs/", ORIGIN)
+    ).toHaveLength(3);
+  });
+
+  it("日英逆転を拒否する", () => {
+    expect(
+      findHreflangProblems(page(EN, JA, JA), "/docs/", ORIGIN)
+    ).toHaveLength(2);
+  });
+
+  it("href 欠落を拒否する", () => {
+    expect(
+      findHreflangProblems(page(JA, undefined, JA), "/docs/", ORIGIN)
+    ).toEqual([`hreflang=en の href が (なし) です（期待 ${EN}）`]);
+  });
+
+  it("コメント内にしかないリンクは数えない", () => {
+    expect(
+      findHreflangProblems(`<!--${page(JA, EN, JA)}-->`, "/docs/", ORIGIN)
+    ).toHaveLength(3);
   });
 });
 
