@@ -21,7 +21,12 @@ As you type `.tdsl` in the editor, syntax checking runs automatically. Errors an
 
 When validation passes, an SVG rendering of the timeline is shown in the right panel. The preview updates every time you change the code.
 
-If a compile error occurs, the last successful preview is preserved and a "Showing last successful preview" badge is overlaid on the preview panel. The badge disappears once the error is fixed.
+If a compile error occurs, the status next to `preview.svg` at the top of the preview panel changes.
+
+- If an earlier preview rendered successfully, it stays on screen and the status reads "previous preview kept".
+- If nothing has rendered successfully yet, the status reads "no preview" and the panel shows "Fix the errors to see a preview."
+
+Once the error is fixed, the status changes to "updated" and the latest preview is shown.
 
 ### Choosing a sample
 
@@ -72,7 +77,10 @@ Click the **Copy as link** button in the toolbar to copy a URL containing the cu
 /playground/?src=<gzip + base64url-encoded source>
 ```
 
-If the full URL would exceed 8,192 characters, the share fails with a message (use `.tdsl` file download and attachment instead).
+A share link has two limits, and exceeding either one makes the share fail with a message (use `.tdsl` file download and attachment instead).
+
+- Source: up to 1,000,000 bytes of UTF-8, measured before compression
+- Generated URL: up to 8,192 characters in total
 
 ## Limitations
 
