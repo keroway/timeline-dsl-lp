@@ -66,13 +66,17 @@ describe.skipIf(!hasBuildOutput)("changelog build output", () => {
     expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
   });
 
-  // main 内の h2 はページ見出し "Releases" の 1 件、h3 はリリース名だけ。
+  // 各リリース内の見出しは、リリース名の h3 1 件と h4 以下だけ。
   it.each(pages)("%s keeps release note headings below h3", (page) => {
-    const html = read(page).match(/<main[\s\S]*<\/main>/)?.[0] ?? "";
-    const releaseCount = html.match(/<article class="release-item"/g)?.length;
+    const articles =
+      read(page).match(/<article class="release-item"[\s\S]*?<\/article>/g) ??
+      [];
 
-    expect(html.match(/<h2[\s>]/g)).toHaveLength(1);
-    expect(html.match(/<h3[\s>]/g)).toHaveLength(releaseCount ?? 0);
+    for (const article of articles) {
+      expect(article.match(/<h[123][\s>]/g)).toEqual([
+        expect.stringMatching(/^<h3/),
+      ]);
+    }
   });
 });
 

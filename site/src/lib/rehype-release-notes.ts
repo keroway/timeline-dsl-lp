@@ -28,6 +28,15 @@ function headingLevel(node: HastNode): number | undefined {
   return match ? Number(match[1]) : undefined;
 }
 
+// Markdown の `[x](#日本語)` は percent-encoding された href になる。
+function decodeFragment(href: string): string {
+  try {
+    return decodeURIComponent(href);
+  } catch {
+    return href;
+  }
+}
+
 export function rehypeReleaseNotes() {
   return (tree: HastNode, file: VFileLike) => {
     const tagName = file.data.astro?.frontmatter?.tagName;
@@ -57,7 +66,14 @@ export function rehypeReleaseNotes() {
     for (const element of elements) {
       const href = element.properties?.href;
       if (element.properties && typeof href === "string") {
-        element.properties.href = renamedIds.get(href) ?? href;
+        element.properties.href = renamedIds.get(decodeFragment(href)) ?? href;
+      }
+
+      const describedBy = element.properties?.ariaDescribedBy;
+      if (element.properties && Array.isArray(describedBy)) {
+        element.properties.ariaDescribedBy = describedBy.map(
+          (id) => renamedIds.get(`#${id}`)?.slice(1) ?? id
+        );
       }
     }
   };

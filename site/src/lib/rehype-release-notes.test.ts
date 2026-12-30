@@ -41,6 +41,20 @@ describe("rehypeReleaseNotes", () => {
     expect(html).toContain('href="#v1.0.0-notes"');
   });
 
+  it("非 ASCII 見出しへのフラグメントリンクも追従させる", async () => {
+    const html = await render("## 日本語\n\n[移動](#日本語)", "v1.0.0");
+
+    expect(html).toContain('href="#v1.0.0-日本語"');
+  });
+
+  it("脚注の aria-describedby が実在する見出し id を指す", async () => {
+    const html = await render("本文[^1]\n\n[^1]: 注", "v1.0.0");
+    const describedBy = /aria-describedby="([^"]+)"/.exec(html)?.[1];
+
+    expect(describedBy).toBeDefined();
+    expect(html).toContain(`id="${describedBy}"`);
+  });
+
   it("h1 から始まる本文も h4 にそろえ、h6 を超えない", async () => {
     const html = await render("# A\n\n#### B", "v1.0.0");
 
