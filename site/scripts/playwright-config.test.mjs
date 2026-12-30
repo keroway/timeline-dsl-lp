@@ -45,7 +45,9 @@ describe("playwright.config.ts の PORT 追従", () => {
 
     expect(config.use.baseURL).toBe("http://127.0.0.1:4321");
     expect(config.webServer.url).toBe("http://127.0.0.1:4321");
-    expect(config.webServer.command).toBe("pnpm preview --port 4321");
+    expect(config.webServer.command).toBe(
+      "pnpm preview --port 4321 --ignore-lock"
+    );
   });
 
   it("PORT が指定されたら baseURL と webServer が同じ値に揃う", async () => {
@@ -53,6 +55,8 @@ describe("playwright.config.ts の PORT 追従", () => {
 
     expect(config.use.baseURL).toBe("http://127.0.0.1:54321");
     expect(config.webServer.url).toBe("http://127.0.0.1:54321");
-    expect(config.webServer.command).toBe("pnpm preview --port 54321");
+    expect(config.webServer.command).toBe(
+      "pnpm preview --port 54321 --ignore-lock"
+    );
   });
 });

@@ -29,6 +29,7 @@ async function runInSandbox({
   dateStepMs = 31_000,
   interruptWith,
   fetchImpl,
+  portBusy = false,
 }) {
   const raw = await readFile(SCRIPT_PATH, "utf-8");
   const source = raw.replace('import { spawn } from "node:child_process";', "");
@@ -64,6 +65,16 @@ async function runInSandbox({
     setTimeout,
     AbortSignal,
     fetch: async (url, fetchOptions) => {
+      // preview 起動前の fetch はポートの空き確認。
+      if (spawnCount < 2) {
+        if (portBusy === "slow") {
+          throw new DOMException("timed out", "TimeoutError");
+        }
+        if (portBusy) {
+          return { status: 404 };
+        }
+        throw new Error("connection refused — port is free");
+      }
       if (fetchImpl) {
         return fetchImpl(url, fetchOptions, {
           advance: (ms) => {
@@ -145,6 +156,38 @@ describe("check-full.mjs の preview server ライフサイクル", () => {
     expect(result.killCount).toBeGreaterThanOrEqual(1);
     expect(log).toContain("Stopping preview server");
   });
+
+  it("preview を --ignore-lock 付きのフォアグラウンドで起動する (#973)", async () => {
+    const result = await runInSandbox({
+      readyOnFirstFetch: true,
+      dateStepMs: 1,
+    });
+
+    expect(result.spawnCalls[1].args).toEqual([
+      "preview",
+      "--port",
+      "4321",
+      "--ignore-lock",
+    ]);
+  });
+
+  it.each([
+    ["応答がある", true],
+    ["応答がタイムアウトする", "slow"],
+  ])(
+    "ポートの確認で%sなら preview を起動せず失敗終了する (#973)",
+    async (_label, portBusy) => {
+      const result = await runInSandbox({
+        readyOnFirstFetch: true,
+        dateStepMs: 1,
+        portBusy,
+      });
+
+      expect(result.exitCode).toBe(1);
+      expect(result.spawnCount).toBe(1); // check step のみ
+      expect(result.logs.join("\n")).toContain("already in use");
+    }
+  );
 
   it("締切後に届いた 200 応答を ready とみなさず失敗終了する (#857)", async () => {
     const result = await runInSandbox({

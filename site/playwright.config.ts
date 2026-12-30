@@ -30,7 +30,8 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `pnpm preview --port ${previewPort}`,
+    // エージェント実行時の自動バックグラウンド化を防ぐ (#973)。
+    command: `pnpm preview --port ${previewPort} --ignore-lock`,
     url: baseURL,
     reuseExistingServer: true,
     timeout: 30000,
