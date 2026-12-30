@@ -424,7 +424,7 @@ Starlight の `components.Header` を `SiteHeader.astro` に全面差し替え�
 - Docs（`/docs/...`）配下のコードブロックは Starlight 標準の Expressive Code が描画する。LP 側の `<Code>` 経路とは別系統で、`.tdsl` 文法は `site/ec.config.mjs` の `defineEcConfig({ shiki: { langs: [tdslGrammar] } })` で別途登録する（Astro の `markdown.shikiConfig` は EC 配下では参照されないため）。Docs MDX で ` ```tdsl ` フェンスを書くとそのまま `source.tdsl` でトークナイズされる。
 - Copy ボタンは EC 標準のまま使用する。**文字ラベルなしのアイコン専用ボタン**（32×32, インライン SVG icon）で、テック系 docs（Vercel / Stripe / Astro 等）と概ね同等の見た目。
 - アクセシビリティ: `title` 属性によるツールチップと、コピー成功時のフィードバックを `aria-live="polite"` 領域に出す方式（EC 標準）。
-- 文言ローカライズは `site/ec.config.mjs` で `pluginFramesTexts.overrideTexts(undefined, …)` を使い、`copyButtonTooltip` / `copyButtonCopied` を日本語化する。EC 0.42 系では `aria-label` を直接上書きする hook が無いため、`title` での補助に留める。
+- 文言は Starlight の UI 翻訳で決まる。日本語ページは Starlight 同梱の `ja`、英語ページは `site/src/content/i18n/en.json`（`Copy to clipboard` / `Copied!`）。`en` に定義が無いと既定ロケールの日本語にフォールバックする。`site/ec.config.mjs` の `overrideTexts` は Starlight に上書きされるため使わない（#995）。
 - アイコン化検討の経緯は #62。EC 標準は既に icon-only だったため EC 側は文言ローカライズに留め、LP 側の Install band Copy ボタンを EC と意匠を揃える形でアイコン化した（同 PR）。
 
 ---
