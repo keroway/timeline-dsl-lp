@@ -7,6 +7,12 @@ import { crc32, inflateSync } from "node:zlib";
 
 export const DEFAULT_BASE_URL = "http://127.0.0.1:4321";
 
+// 明示した --base-url の値が空だと既定の localhost を黙って検査してしまうため拒否する（#959）。
+function requireBaseUrlValue(value) {
+  if (!value) throw new Error("--base-url requires a non-empty value");
+  return value;
+}
+
 // CLI 引数をパースする。`--base-url <url>` / `--base-url=<url>` は常に解釈する。
 // `booleanFlags` に渡したフラグ名（例: "browser"）は `--<name>` で true になり、
 // 既定値 false で初期化される。未知の引数は throw する（許可しないフラグは throw 対象）。
@@ -28,13 +34,16 @@ export function parseArgs(rawArgs, { booleanFlags = [] } = {}) {
     }
 
     if (arg === "--base-url") {
-      parsed.baseUrl = rawArgs[index + 1];
+      const value = rawArgs[index + 1];
+      parsed.baseUrl = requireBaseUrlValue(
+        value?.startsWith("--") ? undefined : value
+      );
       index += 1;
       continue;
     }
 
     if (arg.startsWith("--base-url=")) {
-      parsed.baseUrl = arg.slice("--base-url=".length);
+      parsed.baseUrl = requireBaseUrlValue(arg.slice("--base-url=".length));
       continue;
     }
 
