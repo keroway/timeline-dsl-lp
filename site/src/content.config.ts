@@ -1,6 +1,6 @@
 import { defineCollection } from "astro:content";
-import { docsLoader } from "@astrojs/starlight/loaders";
-import { docsSchema } from "@astrojs/starlight/schema";
+import { docsLoader, i18nLoader } from "@astrojs/starlight/loaders";
+import { docsSchema, i18nSchema } from "@astrojs/starlight/schema";
 import { z } from "astro/zod";
 
 const faqItem = z.object({
@@ -17,4 +17,7 @@ export const collections = {
       }),
     }),
   }),
+  // Starlight の UI 文言の追加分。en に無いキーは既定ロケール（ja）に
+  // フォールバックするため、ここで英語を定義する（#995）。
+  i18n: defineCollection({ loader: i18nLoader(), schema: i18nSchema() }),
 };

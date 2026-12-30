@@ -112,6 +112,35 @@ async function smokeHttpSurface(rootUrl) {
     "/en/ must not leak Japanese fallback 'リリース情報は準備中です'"
   );
 
+  // Regression guard (#995): Docs の Copy ボタン文言はページの locale に一致する。
+  for (const { path, tooltip, copied } of [
+    {
+      path: "/docs/quick-start/",
+      tooltip: "クリップボードにコピー",
+      copied: "コピーしました！",
+    },
+    {
+      path: "/en/docs/quick-start/",
+      tooltip: "Copy to clipboard",
+      copied: "Copied!",
+    },
+  ]) {
+    const res = await get(`${rootUrl}${path}`);
+    assertStatus(res, path);
+    const html = await res.text();
+    const buttons = [
+      ...html.matchAll(/title="([^"]*)" data-copied="([^"]*)"/g),
+    ];
+    if (
+      buttons.length === 0 ||
+      buttons.some(([, t, c]) => t !== tooltip || c !== copied)
+    ) {
+      throw new Error(
+        `${path} copy buttons must be "${tooltip}" / "${copied}" (found ${buttons.length})`
+      );
+    }
+  }
+
   // Showcase pages (both locales)
   const jaShowcaseRes = await get(`${rootUrl}/showcase/`);
   assertStatus(jaShowcaseRes, "/showcase/");
