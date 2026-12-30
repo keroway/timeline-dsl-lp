@@ -8,6 +8,7 @@ import init, {
   render_svg_from_source,
   render_svg_from_source_with_options,
 } from "../public/wasm/tdsl_wasm.js";
+import { assertMixedOffsetError } from "./lib/mixed-offset-diagnostic.mjs";
 
 const sample = `timeline "Sample" {
     title "Sample";
@@ -205,15 +206,7 @@ lane "Ops" as ops { kind custom; order 10; }
 span ops 2024-06-10T00:00+09:00..2024-06-10T12:00 "Mixed" { id "span:mixed"; };
 `;
 
-const mixedOffsetDiagnostics = JSON.parse(check_source(mixedOffsetSample));
-const mixedOffsetErrors = mixedOffsetDiagnostics.filter(
-  (diagnostic) => diagnostic.severity === "error"
-);
-if (mixedOffsetErrors.length === 0) {
-  throw new Error(
-    "check_source did not report MixedOffsetComparison for a span mixing offset and offset-less time values."
-  );
-}
+assertMixedOffsetError(JSON.parse(check_source(mixedOffsetSample)));
 
 // locale オプション（v2.1.0〜, #815/#817, LP側 #584）: 構造 aria-label プレフィックスが
 // "en"（既定）/"ja" で切り替わることを検証する。source 由来のタイトル等は不変。
