@@ -50,6 +50,12 @@ const jsonLd = graphLd([
 // 出力するが og:image 系は出力しない（#683）。SocialMeta.astro とは別パイプラインのため
 // ここで docs 種別の OG 画像メタだけを追加する。
 const ogImageUrl = new URL("/og/docs.png", siteUrl).toString();
+
+// 404 ページは 404.html としてのみ出力され /404/ 形式の URL を持たないため、
+// Starlight が付ける hreflang を外す（#986）。
+if (route.id === "404" || route.id === "en/404") {
+  route.head = route.head.filter((tag) => !tag.attrs?.hreflang);
+}
 ---
 
 <Default />
