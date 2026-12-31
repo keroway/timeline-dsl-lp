@@ -245,7 +245,7 @@ export const ja = {
   "changelog.lead.has_data": "{repository} のリリース情報を表示しています。",
   "changelog.lead.no_data":
     "リリース情報はまだ取得されていません。GitHub Releases の取得後にここへ表示されます。",
-  "changelog.last_fetched": "最終取得: {date}",
+  "changelog.last_fetched": "データ更新日: {date}",
   "changelog.fetched_at.unknown": "未取得",
   "changelog.release.date_unknown": "公開日未取得",
   "changelog.release.no_body": "リリースノート本文はありません。",
