@@ -33,6 +33,16 @@ for (const theme of THEMES) {
 
     await page.waitForLoadState("networkidle");
 
+    // カードは画面内に入ってから遅延描画されるため、1 件ずつ表示して描画完了を
+    // 待つ。描画できないカードがあれば撮影前に失敗する (#1003)
+    const previews = page.locator("[data-gallery-preview]");
+    await expect(previews).toHaveCount(5);
+    for (const preview of await previews.all()) {
+      await preview.scrollIntoViewIfNeeded();
+      await expect(preview).toHaveClass(/\bhas-svg\b/);
+    }
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+
     await expect(page).toHaveScreenshot(`gallery-${theme.name}.png`, {
       fullPage: true,
       maxDiffPixelRatio: 0.01,
