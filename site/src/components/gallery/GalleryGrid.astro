@@ -96,7 +96,8 @@ for (const sample of samples) {
 </section>
 
 <style>
-  .gallery-section {
+  /* global.css の .section と詳細度が同じだと CSS の読み込み順で余白が変わる (#1009) */
+  .section.gallery-section {
     padding-bottom: 4rem;
   }
 

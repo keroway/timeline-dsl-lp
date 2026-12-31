@@ -1,10 +1,47 @@
 // @vitest-environment node
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { localizedPath } from "../i18n/index";
 import SiteFooter from "./SiteFooter.astro";
 
+const releaseData = vi.hoisted(() => ({
+  latest: { tagName: "v9.8.7" } as { tagName: string } | null,
+}));
+
+vi.mock("../data/releases", () => ({
+  get latest() {
+    return releaseData.latest;
+  },
+}));
+
 describe("SiteFooter", () => {
+  it("props なしでも最新版の番号とタグページへのリンクを表示する (#1009)", async () => {
+    const container = await AstroContainer.create();
+    const result = await container.renderToString(SiteFooter, {
+      props: {},
+    });
+    expect(result).toContain(
+      'href="https://github.com/keroway/timeline-dsl/releases/tag/v9.8.7"'
+    );
+    expect(result).toContain(">v9.8.7</a>");
+  });
+
+  it("latest が無いときは Releases 一覧へのリンクを表示する", async () => {
+    releaseData.latest = null;
+    try {
+      const container = await AstroContainer.create();
+      const result = await container.renderToString(SiteFooter, {
+        props: {},
+      });
+      expect(result).toContain(
+        'href="https://github.com/keroway/timeline-dsl/releases"'
+      );
+      expect(result).toContain(">Releases</a>");
+    } finally {
+      releaseData.latest = { tagName: "v9.8.7" };
+    }
+  });
+
   it("nav ランドマークが出力される", async () => {
     const container = await AstroContainer.create();
     const result = await container.renderToString(SiteFooter, {

@@ -20,7 +20,6 @@ import Pagination from "virtual:starlight/components/Pagination";
 import config from "virtual:starlight/user-config";
 import { Icon } from "@astrojs/starlight/components";
 import SiteFooter from "./SiteFooter.astro";
-import { latest } from "../data/releases";
 
 const currentPath = new URL(Astro.url).pathname;
 ---
@@ -41,7 +40,7 @@ const currentPath = new URL(Astro.url).pathname;
   }
 </footer>
 
-<SiteFooter currentPath={currentPath} version={latest?.tagName} />
+<SiteFooter currentPath={currentPath} />
 
 <style>
   @layer starlight.core {
