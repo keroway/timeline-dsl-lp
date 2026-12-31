@@ -42,6 +42,8 @@ for (const theme of THEMES) {
     // 撮影対象は freezeVolatileText が古い側の固定件数に絞る (#1013)。
     // ページ高が大きいと stitched fullPage capture の高さが数px 前後して
     // 収束に時間がかかるため (#727)、timeout は長めのままにする。
+    // セレクタが古くなると freezeVolatileText の件数検査まで届かないので、ここで確認する
+    await expect(page.locator(".release-item")).not.toHaveCount(0);
     await freezeVolatileText(page);
     await expect(page).toHaveScreenshot(`changelog-${theme.name}.png`, {
       fullPage: true,
