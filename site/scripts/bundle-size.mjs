@@ -12,6 +12,9 @@ if (!existsSync(distDir)) {
 }
 
 const THRESHOLDS = {
+  // warn / fail は v2.0.0 追従時（793,250 bytes, #586）に設定した値。
+  // v3.0.1 同期（813,942 bytes, #904）で warn を超えたが、fail 未満なので許容する。
+  // warn は引き上げず、CI の注釈で超過を見えるままにする（#1019）。
   wasm: { warn: 810_000, fail: 860_000 },
   totalJs: { warn: 550_000, fail: 650_000 },
   maxJs: { warn: 370_000, fail: 420_000 },
@@ -34,6 +37,12 @@ function evaluate(label, value, threshold) {
     console.log(
       `  WARN  ${label}: ${formatBytes(value)} >= warn=${formatBytes(threshold.warn)} (fail=${formatBytes(threshold.fail)})`
     );
+    // exit 0 のままなので、ログを開かなくても気づけるよう注釈を出す（#1019）。
+    if (process.env.GITHUB_ACTIONS) {
+      console.log(
+        `::warning title=bundle-size::${label}: ${formatBytes(value)} >= warn=${formatBytes(threshold.warn)}`
+      );
+    }
     return "warn";
   }
   console.log(
