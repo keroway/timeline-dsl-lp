@@ -35,11 +35,21 @@ function makeDist(files, wasmSize = 100) {
   return root;
 }
 
-function run(distDir) {
+// CI 上の GITHUB_ACTIONS を引き継がないよう、既定では空にする。
+function run(distDir, { githubActions = "" } = {}) {
   return spawnSync(process.execPath, [SCRIPT_PATH], {
-    env: { ...process.env, BUNDLE_SIZE_DIST_DIR: distDir },
+    env: {
+      ...process.env,
+      GITHUB_ACTIONS: githubActions,
+      BUNDLE_SIZE_DIST_DIR: distDir,
+    },
     encoding: "utf-8",
   });
+}
+
+/** 出力から GitHub Actions の warning 注釈の行だけを取り出す。 */
+function annotations(stdout) {
+  return stdout.split("\n").filter((line) => line.startsWith("::warning "));
 }
 
 /** 合計 total bytes を count 個のファイルに分ける（単体上限を超えないように）。 */
@@ -163,4 +173,25 @@ describe("bundle-size.mjs", () => {
       expect(result.stdout).toContain(summary);
     }
   );
+
+  it.each(BOUNDARIES)(
+    "GitHub Actions では $target が $size bytes（$verdict）のとき warn なら注釈を出す",
+    ({ target, build, size, verdict, status }) => {
+      const result = run(build(size), { githubActions: "true" });
+
+      expect(annotations(result.stdout)).toEqual(
+        verdict === "WARN"
+          ? [expect.stringContaining(`::warning title=bundle-size::${target}`)]
+          : []
+      );
+      expect(result.status).toBe(status);
+    }
+  );
+
+  it("GitHub Actions 以外では warn でも注釈を出さない", () => {
+    const result = run(makeDist({ ...SMALL_JS, ...SMALL_CSS }, 810_000));
+
+    expect(result.stdout).toContain("WARN");
+    expect(annotations(result.stdout)).toEqual([]);
+  });
 });
