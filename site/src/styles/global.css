@@ -295,7 +295,7 @@ button:focus-visible {
 
 .eyebrow {
   margin: 0 0 0.85rem;
-  color: var(--color-warm);
+  color: var(--color-warm-text);
   font-size: var(--text-xs);
   font-weight: 720;
 }

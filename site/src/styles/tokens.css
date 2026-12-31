@@ -17,6 +17,7 @@
      light teal (#0d766f) 上では白で 5.47:1 (AA)。4 ブロックで個別定義する（DESIGN.md §2） */
   --color-on-accent: #ffffff;
   --color-warm: #a74718;
+  --color-warm-text: #a74718;
   /* #693: 旧値 #d69a24 は白前景 (--color-on-lane) に対し 2.47:1 で AA 未達だったため、
      gold の色相・彩度比（R:G:B ≈ 214:154:36）を保ったまま暗めへ調整し 5.26:1 (AA) を確保 */
   --color-gold: #8c6518;
@@ -137,6 +138,7 @@
   /* light HC accent は青 (#0000ff)。白前景で 8.59:1 (AAA) */
   --color-on-accent: #ffffff;
   --color-warm: #800000;
+  --color-warm-text: #800000;
   --color-gold: #6e5000;
   --color-plum: #600060;
   --color-sky: #00557a;
@@ -191,6 +193,9 @@
        に対し AA 以上、かつ暗背景でバーが視認できる輝度へ調整する。warm=起点 / gold=周年 /
        plum=人物 / sky=外部要因 の色相は維持。白文字: warm 5.0 / gold 4.7 / plum 5.5 / sky 4.6 */
     --color-warm: #b8501c;
+    /* warm を文字色に使う場合のトークン (#1007)。lane 背景用の --color-warm は dark 背景上の
+       文字だと約 3.5:1 で AA 未達のため明色化する */
+    --color-warm-text: #e8834f;
     --color-gold: #9a6a12;
     --color-plum: #915581;
     --color-sky: #2f7bb0;
@@ -214,6 +219,7 @@
        かつ白前景 (--color-on-lane) で AA 以上を満たす値。light HC (warm #800000 等) は黒背景で
        沈むため流用しない。白文字: warm 5.1 / gold 5.3 / plum 6.1 / sky 4.8、vs 黒: 4.13 / 4.00 / 3.46 / 4.40 */
     --color-warm: #c0461a;
+    --color-warm-text: #ff9e70;
     --color-gold: #8f6410;
     --color-plum: #8a4f76;
     --color-sky: #2f78ac;
@@ -239,6 +245,7 @@
   --color-accent-strong: #095c56;
   --color-on-accent: #ffffff;
   --color-warm: #a74718;
+  --color-warm-text: #a74718;
   --color-gold: #8c6518;
   --color-plum: #7b4569;
   --color-sky: #2c6f9f;
@@ -257,6 +264,7 @@
   --color-accent-strong: #22c4bb;
   --color-on-accent: #06211e;
   --color-warm: #b8501c;
+  --color-warm-text: #e8834f;
   --color-gold: #9a6a12;
   --color-plum: #915581;
   --color-sky: #2f7bb0;
@@ -274,6 +282,7 @@
   --color-accent-strong: #000080;
   --color-on-accent: #ffffff;
   --color-warm: #800000;
+  --color-warm-text: #800000;
   --color-gold: #6e5000;
   --color-plum: #600060;
   --color-sky: #00557a;
@@ -291,6 +300,7 @@
   --color-accent-strong: #80ffff;
   --color-on-accent: #000000;
   --color-warm: #c0461a;
+  --color-warm-text: #ff9e70;
   --color-gold: #8f6410;
   --color-plum: #8a4f76;
   --color-sky: #2f78ac;

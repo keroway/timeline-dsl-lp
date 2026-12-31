@@ -22,6 +22,7 @@ const THEME_VARS = [
   "--color-accent-strong",
   "--color-on-accent",
   "--color-warm",
+  "--color-warm-text",
   "--color-gold",
   "--color-plum",
   "--color-sky",
@@ -100,6 +101,22 @@ function contrastRatio(a: string, b: string): number {
     .sort((x, y) => y - x);
   return (hi + 0.05) / (lo + 0.05);
 }
+
+describe("warm の文字色（#1007）", () => {
+  it.each([
+    [':root[data-theme="light"] {'],
+    [':root[data-theme="dark"] {'],
+    [':root[data-theme="light"][data-a11y-contrast="high"] {'],
+    [':root[data-theme="dark"][data-a11y-contrast="high"] {'],
+  ])("%s で bg / panel 背景に対し AA (4.5:1) 以上", (selector) => {
+    const values = readValues(extractBlock(selector));
+    for (const surface of ["--color-bg", "--color-panel"]) {
+      expect(
+        contrastRatio(values["--color-warm-text"], values[surface])
+      ).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+});
 
 describe("skip link の前景色（#932）", () => {
   const layout = readFileSync(

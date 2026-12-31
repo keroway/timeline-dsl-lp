@@ -29,6 +29,23 @@ const VIEWPORTS = [
   { name: "375px", viewport: { width: 375, height: 812 } },
 ];
 
+// #1007: 色トークンは light / dark と通常 / 高コントラストの 4 組あるので、すべて走査する。
+// 配色は画面幅にほぼ依存しないため、4 組の走査は desktop だけにして CI 時間を抑え、
+// 375px は幅依存の違反を見る light のみ (THEMES の先頭) とする。
+const THEMES = [
+  { name: "light", colorScheme: "light", highContrast: false },
+  { name: "dark", colorScheme: "dark", highContrast: false },
+  { name: "light-hc", colorScheme: "light", highContrast: true },
+  { name: "dark-hc", colorScheme: "dark", highContrast: true },
+];
+const SCANS = VIEWPORTS.flatMap((viewport) =>
+  (viewport.viewport ? THEMES.slice(0, 1) : THEMES).map((theme) => ({
+    ...viewport,
+    ...theme,
+    label: `${viewport.name} ${theme.name}`,
+  }))
+);
+
 const args = parseArgs(process.argv.slice(2), { booleanFlags: [] });
 const baseUrl = normalizeBaseUrl(
   args.baseUrl ?? process.env.A11Y_BASE_URL ?? DEFAULT_BASE_URL
@@ -48,13 +65,53 @@ async function smokeA11y(rootUrl) {
   const failures = [];
 
   try {
-    for (const { name: viewportName, viewport } of VIEWPORTS) {
+    for (const { label, viewport, colorScheme, highContrast } of SCANS) {
       for (const path of A11Y_PAGES) {
-        const context = await browser.newContext(viewport ? { viewport } : {});
+        const context = await browser.newContext({
+          colorScheme,
+          ...(viewport ? { viewport } : {}),
+        });
+        await context.addInitScript((enabled) => {
+          localStorage.setItem(
+            "tdsl-a11y-settings",
+            JSON.stringify({ highContrast: enabled })
+          );
+        }, highContrast);
         const page = await context.newPage();
 
         try {
           await page.goto(`${rootUrl}${path}`, { waitUntil: "networkidle" });
+
+          // 設定が反映されないまま走査すると light のまま緑になるので先に確認する。
+          const applied = await page.evaluate(() => ({
+            theme: document.documentElement.dataset.theme,
+            contrast: document.documentElement.dataset.a11yContrast ?? null,
+          }));
+          const expectedContrast = highContrast ? "high" : null;
+          if (
+            applied.theme !== colorScheme ||
+            applied.contrast !== expectedContrast
+          ) {
+            throw new Error(
+              `a11y smoke: ${path} [${label}] theme not applied (data-theme=${applied.theme}, data-a11y-contrast=${applied.contrast})`
+            );
+          }
+
+          // Expressive Code は横スクロールする pre への tabindex を ResizeObserver +
+          // debounce + requestIdleCallback で遅れて付けるので、走査前に付与を待つ。
+          // 付かなければ timeout 後にそのまま走査し、axe に違反として報告させる。
+          await page
+            .waitForFunction(
+              () =>
+                [...document.querySelectorAll(".expressive-code pre")].every(
+                  (pre) =>
+                    pre.scrollWidth <= pre.clientWidth ||
+                    pre.hasAttribute("tabindex")
+                ),
+              null,
+              { timeout: 5000 }
+            )
+            .catch(() => {});
 
           const results = await new AxeBuilder({ page })
             .withTags(WCAG_TAGS)
@@ -71,12 +128,12 @@ async function smokeA11y(rootUrl) {
                 .slice(0, 5)
                 .join(", ");
               failures.push(
-                `${path} [${viewportName}] — [${violation.impact ?? "n/a"}] ${violation.id}: ${violation.help} (${violation.nodes.length} node(s): ${targets})`
+                `${path} [${label}] —[${violation.impact ?? "n/a"}] ${violation.id}: ${violation.help} (${violation.nodes.length} node(s): ${targets})`
               );
             }
           } else {
             console.log(
-              `a11y smoke: ${path} [${viewportName}] has no WCAG 2.1 AA violations. ✓`
+              `a11y smoke: ${path} [${label}] has noWCAG 2.1 AA violations. ✓`
             );
           }
         } finally {
@@ -99,7 +156,7 @@ async function smokeA11y(rootUrl) {
   }
 
   console.log(
-    `\na11y smoke: all ${A11Y_PAGES.length} pages pass WCAG 2.1 AA at ${VIEWPORTS.length} viewport(s) (axe-core ${WCAG_TAGS.join(", ")}). ✓`
+    `\na11y smoke: all ${A11Y_PAGES.length} pages pass WCAG 2.1 AA in ${SCANS.length} viewport/theme combination(s) (axe-core ${WCAG_TAGS.join(", ")}). ✓`
   );
   if (ALLOWED_EXCEPTIONS.length) {
     console.log(

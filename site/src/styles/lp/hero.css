@@ -60,7 +60,7 @@
   border: 1px solid var(--color-line);
   border-radius: var(--radius-sm);
   background: var(--color-bg);
-  color: var(--color-warm);
+  color: var(--color-warm-text);
   font-size: var(--text-2xs);
   font-weight: 720;
 }

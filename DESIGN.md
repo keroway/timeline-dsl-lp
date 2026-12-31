@@ -72,6 +72,8 @@ dark base の lane パレットは、白前景（`--color-on-lane` `#ffffff`）�
 | `--color-plum` | `#915581` | 5.50:1 | 3.23:1 |
 | `--color-sky` | `#2f7bb0` | 4.58:1 | 3.87:1 |
 
+warm を **文字色** として使う箇所（`.eyebrow` / `.release-label` など）は `--color-warm` ではなく `--color-warm-text` を使います（#1007）。dark の `--color-warm` は lane 背景向けで、背景 `#111920` 上の文字としては AA 未達のためです。値は light `#a74718` / light HC `#800000`（どちらも `--color-warm` と同値）、dark `#e8834f` / dark HC `#ff9e70` です。
+
 ### High-contrast variant
 
 `:root[data-a11y-contrast="high"]`（light）では Windows ハイコントラストに近い系統色（純青 `#0000ff` / 純黒 `#000000` 等）に切り替えます。lane の色も同じ規則で、背景 `#ffffff` に対し画面上で確実に区別できる飽和色に置換します。新色は WCAG AAA（7:1）を目標、最低でも AA（4.5:1）を満たします。

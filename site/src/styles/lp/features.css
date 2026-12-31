@@ -13,7 +13,7 @@
 
 .feature-kicker {
   margin: 0;
-  color: var(--color-warm);
+  color: var(--color-warm-text);
   font-family: var(--font-mono);
   font-size: var(--text-2xs);
   font-weight: 740;
