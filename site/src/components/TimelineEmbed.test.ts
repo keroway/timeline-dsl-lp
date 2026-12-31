@@ -25,8 +25,11 @@ describe("TimelineEmbed", () => {
     await expect(render(valid)).resolves.toContain('class="tdsl-root"');
   });
 
-  it("role=img の内側にフォーカス可能な要素を残さない", async () => {
+  it("フォーカスは role=img でない枠だけに置き、SVG 内には残さない", async () => {
     const html = await render(valid);
+    const wrap = html.match(/<div[^>]*class="timeline-svg-wrap[^>]*>/)?.[0];
+    expect(wrap).toContain('role="group"');
+    expect(wrap).toContain('tabindex="0"');
     expect(html.match(/tabindex="0"/g)).toHaveLength(1);
     expect(html.slice(html.indexOf('class="tdsl-root"'))).not.toContain(
       "tabindex"

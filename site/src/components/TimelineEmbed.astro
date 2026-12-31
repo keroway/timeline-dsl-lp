@@ -29,10 +29,13 @@ const playgroundUrl = `${playgroundBase}/playground/?source=${encodeURIComponent
 ---
 
 <figure class="timeline-embed">
-  {/* 横スクロール領域をキーボードで操作できるよう、枠自体をフォーカス可能にする */}
+  {
+    /* 横スクロール領域をキーボードで操作できるよう、枠自体をフォーカス可能にする。
+      role="img" は操作対象に付けず（子要素も隠れる）、名前を持てる group にする */
+  }
   <div
     class="timeline-svg-wrap"
-    role="img"
+    role="group"
     aria-label={caption ?? t("embed.preview_aria_label")}
     tabindex="0"
   >
