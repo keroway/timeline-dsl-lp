@@ -1,6 +1,7 @@
 ---
 import { renderSvgFromSourceWithOptions } from "../lib/tdsl-wasm-node.mts";
 import { resolveLocale, getT } from "../i18n/index";
+import { stripSvgTabindex } from "../lib/svg-focus";
 
 interface Props {
   source: string;
@@ -16,17 +17,28 @@ const locale = resolveLocale(Astro);
 const t = getT(locale);
 
 // ビルド時に実行されるため、DSL が壊れていれば build が失敗する（#922）
-const svg = await renderSvgFromSourceWithOptions(source, scale ?? 0, {
-  ...(grid && grid !== "none" ? { grid } : {}),
-  locale,
-});
+const svg = stripSvgTabindex(
+  await renderSvgFromSourceWithOptions(source, scale ?? 0, {
+    ...(grid && grid !== "none" ? { grid } : {}),
+    locale,
+  }),
+);
 
 const playgroundBase = locale === "ja" ? "" : "/en";
 const playgroundUrl = `${playgroundBase}/playground/?source=${encodeURIComponent(source)}`;
 ---
 
 <figure class="timeline-embed">
-  <div class="timeline-svg-wrap" role="img" aria-label={caption ?? t("embed.preview_aria_label")}>
+  {
+    /* 横スクロール領域をキーボードで操作できるよう、枠自体をフォーカス可能にする。
+      role="img" は操作対象に付けず（子要素も隠れる）、名前を持てる group にする */
+  }
+  <div
+    class="timeline-svg-wrap"
+    role="group"
+    aria-label={caption ?? t("embed.preview_aria_label")}
+    tabindex="0"
+  >
     {/* SVG は自社 WASM ライブラリが生成する信頼済みコンテンツ */}
     <div class="timeline-svg" set:html={svg} />
   </div>
@@ -72,6 +84,11 @@ const playgroundUrl = `${playgroundBase}/playground/?source=${encodeURIComponent
     overflow-x: auto;
     background: var(--color-panel);
     padding: 1rem;
+  }
+
+  .timeline-svg-wrap:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: -2px;
   }
 
   .timeline-svg :global(svg) {

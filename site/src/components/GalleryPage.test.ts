@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
 import vm from "node:vm";
 import { describe, expect, it } from "vitest";
+import { stripSvgTabindex } from "../lib/svg-focus";
 
 const source = readFileSync(
   new URL("./GalleryPage.astro", import.meta.url),
@@ -12,7 +13,13 @@ const clientScript = source.match(/<script>\n([\s\S]*?)<\/script>/)?.[1] ?? "";
 type Deferred = {
   options: { showEventLabels: boolean };
   resolve: (svg: string) => void;
+  reject: (error: Error) => void;
 };
+
+const fakeElement = () => ({
+  addEventListener: () => {},
+  append: () => {},
+});
 
 const setup = async () => {
   const body = stripTypeScriptTypes(
@@ -20,12 +27,18 @@ const setup = async () => {
   );
   const calls: Deferred[] = [];
   const classes = new Set<string>();
+  const attributes = new Map([["data-preview-label", "t のプレビュー"]]);
   const preview = {
     innerHTML: "",
     classList: {
       add: (v: string) => classes.add(v),
+      remove: (v: string) => classes.delete(v),
       contains: (v: string) => classes.has(v),
     },
+    getAttribute: (name: string) => attributes.get(name) ?? null,
+    setAttribute: (name: string, v: string) => attributes.set(name, v),
+    removeAttribute: (name: string) => attributes.delete(name),
+    replaceChildren: () => {},
   };
   const toggle = {
     checked: false,
@@ -58,6 +71,7 @@ const setup = async () => {
         return null;
       },
       querySelectorAll: () => [],
+      createElement: fakeElement,
     },
     window: {
       localStorage: { getItem: () => null, setItem: () => {} },
@@ -74,7 +88,11 @@ const setup = async () => {
       _s: string,
       _o: unknown,
       options: Deferred["options"]
-    ) => new Promise<string>((resolve) => calls.push({ options, resolve })),
+    ) =>
+      new Promise<string>((resolve, reject) =>
+        calls.push({ options, resolve, reject })
+      ),
+    stripSvgTabindex,
     interpolate: () => "",
     JSON,
     String,
@@ -112,5 +130,26 @@ describe("GalleryPage ラベル常時表示トグル", () => {
     calls[0].resolve("<svg>labels-off</svg>");
     await new Promise((r) => setTimeout(r, 0));
     expect(preview.innerHTML).toBe("<svg>labels-on</svg>");
+  });
+});
+
+describe("GalleryPage プレビューの role", () => {
+  const flush = () => new Promise((r) => setTimeout(r, 0));
+
+  it("描画成功時だけ role=img を付け、失敗表示では外す", async () => {
+    const { calls, preview, toggle } = await setup();
+    expect(preview.getAttribute("role")).toBeNull();
+
+    calls[0].resolve('<svg><g tabindex="0"></g></svg>');
+    await flush();
+    expect(preview.getAttribute("role")).toBe("img");
+    expect(preview.getAttribute("aria-label")).toBe("t のプレビュー");
+    expect(preview.innerHTML).not.toContain("tabindex");
+
+    toggle.listener?.();
+    calls[1].reject(new Error("boom"));
+    await flush();
+    expect(preview.getAttribute("role")).toBeNull();
+    expect(preview.getAttribute("aria-label")).toBeNull();
   });
 });

@@ -48,11 +48,13 @@ const playgroundBase = locale === "ja" ? "" : "/en";
         <span aria-hidden="true">◆</span> preview
       </p>
       <div class="gallery-preview-wrap">
+        {
+          /* role="img" は子要素を支援技術から隠すため、描画成功時だけ JS が付ける（失敗表示の再試行ボタンを公開する） */
+        }
         <div
           class="gallery-preview"
           data-gallery-preview={sample.id}
-          role="img"
-          aria-label={interpolate(t("gallery.preview.aria_label"), { title: sample.title })}
+          data-preview-label={interpolate(t("gallery.preview.aria_label"), { title: sample.title })}
         >
           <div class="gallery-preview-placeholder" aria-hidden="true">
             <span class="gallery-loading-dot"></span>

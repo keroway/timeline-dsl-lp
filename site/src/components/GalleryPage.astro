@@ -94,6 +94,7 @@ const sampleList = itemListLd({
 <script>
   import { renderTdslSvgWithOptions } from "../lib/tdsl-wasm";
   import { interpolate } from "../i18n/index";
+  import { stripSvgTabindex } from "../lib/svg-focus";
 
   type SampleData = { id: string; source: string; title: string };
   type GalleryMsgs = {
@@ -139,8 +140,10 @@ const sampleList = itemListLd({
         locale: msgs.locale,
       });
       if (renderSeq.get(sample.id) !== seq) return;
-      el.innerHTML = svg;
+      el.innerHTML = stripSvgTabindex(svg);
       el.classList.add("has-svg");
+      el.setAttribute("role", "img");
+      el.setAttribute("aria-label", el.getAttribute("data-preview-label") ?? sample.title);
       const zoomBtn = document.querySelector<HTMLButtonElement>(
         `[data-gallery-zoom-trigger="${sample.id}"]`,
       );
@@ -149,6 +152,8 @@ const sampleList = itemListLd({
       if (renderSeq.get(sample.id) !== seq) return;
       // 以前の成功描画の状態を解除する（SVG が無いのに拡大ボタンだけ残るのを防ぐ）。
       el.classList.remove("has-svg");
+      el.removeAttribute("role");
+      el.removeAttribute("aria-label");
       const failedZoomBtn = document.querySelector<HTMLButtonElement>(
         `[data-gallery-zoom-trigger="${sample.id}"]`,
       );
