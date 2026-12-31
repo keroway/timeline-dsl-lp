@@ -25,6 +25,14 @@ describe("TimelineEmbed", () => {
     await expect(render(valid)).resolves.toContain('class="tdsl-root"');
   });
 
+  it("role=img の内側にフォーカス可能な要素を残さない", async () => {
+    const html = await render(valid);
+    expect(html.match(/tabindex="0"/g)).toHaveLength(1);
+    expect(html.slice(html.indexOf('class="tdsl-root"'))).not.toContain(
+      "tabindex"
+    );
+  });
+
   // 握り潰すと作例ページがエラー表示のまま公開される（#922）
   it("構文が壊れた DSL は例外を投げて build を失敗させる", async () => {
     await expect(render('timeline "Sample" {')).rejects.toThrow();

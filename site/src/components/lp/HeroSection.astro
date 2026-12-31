@@ -4,6 +4,7 @@ import { getT, type Locale } from "../../i18n/index";
 import { latest } from "../../data/releases";
 import { stargazersCount, licenseSpdxId, contributorsCount } from "../../data/repo-stats";
 import { formatDate } from "../../lib/site";
+import { stripSvgTabindex } from "../../lib/svg-focus";
 import { tdslLang, tdslCodeThemes } from "../../lib/tdsl-shiki";
 import { renderSvgFromSource } from "../../lib/tdsl-wasm-node.mts";
 
@@ -23,13 +24,9 @@ const heroDslExample = t("lp.hero.dsl_example");
 // レンダリングする（#428）。DSL が壊れていればここで例外が飛び astro build が失敗するため、
 // editor サンプルと preview の乖離はビルドで検知される（DESIGN.md §1 Source as truth）。
 // hero の preview は `.timeline-preview` 全体が aria-hidden（装飾扱い、情報は editor パネルと
-// 右側のコピーで既に伝えている）。WASM 出力は Playground / Gallery 向けに
-// tabindex="0" でツールチップのフォーカスターゲットを持つが、aria-hidden 配下では
-// フォーカス可能要素が禁止される（axe: aria-hidden-focus）ため、この埋め込み先限定で除去する。
-const heroTimelineSvg = (await renderSvgFromSource(heroDslExample, 0)).replace(
-  / tabindex="0"/g,
-  "",
-);
+// 右側のコピーで既に伝えている）。aria-hidden 配下ではフォーカス可能要素が禁止される
+// （axe: aria-hidden-focus）ため、tabindex を除去する。
+const heroTimelineSvg = stripSvgTabindex(await renderSvgFromSource(heroDslExample, 0));
 const starsFormatted =
   typeof stargazersCount === "number"
     ? new Intl.NumberFormat(locale === "ja" ? "ja-JP" : "en-US").format(stargazersCount)
