@@ -250,7 +250,7 @@ export const en = {
   "changelog.lead.has_data": "Showing release information from {repository}.",
   "changelog.lead.no_data":
     "No release information has been fetched yet. It will appear here once the GitHub Releases fetch completes.",
-  "changelog.last_fetched": "Last fetched: {date}",
+  "changelog.last_fetched": "Data updated: {date}",
   "changelog.fetched_at.unknown": "Not yet fetched",
   "changelog.release.date_unknown": "Date unknown",
   "changelog.release.no_body": "No release notes.",
