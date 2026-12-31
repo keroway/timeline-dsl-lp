@@ -1,4 +1,5 @@
 import { expect, test } from "playwright/test";
+import { freezeVolatileText } from "./freeze-volatile";
 
 const THEMES = [
   { name: "light", colorScheme: "light" as const, highContrast: false },
@@ -33,9 +34,9 @@ for (const theme of THEMES) {
 
     await page.waitForLoadState("networkidle");
 
+    await freezeVolatileText(page);
     await expect(page).toHaveScreenshot(`playground-${theme.name}.png`, {
       fullPage: true,
-      maxDiffPixelRatio: 0.01,
     });
   });
 }
