@@ -4,7 +4,7 @@ import "../styles/changelog.css";
 import { createMarkdownProcessor, rehypeHeadingIds } from "@astrojs/markdown-remark";
 import rehypeSanitize from "rehype-sanitize";
 import { rehypeReleaseNotes } from "../lib/rehype-release-notes";
-import { latest, releases, fetchedAt as rawFetchedAt, repository } from "../data/releases";
+import { releases, fetchedAt as rawFetchedAt, repository } from "../data/releases";
 import { getT, interpolate, type Locale } from "../i18n/index";
 import { changelogLd } from "../lib/seo-jsonld";
 import { getSiteUrl, formatDate } from "../lib/site";
@@ -48,7 +48,6 @@ const renderedReleases = await Promise.all(
   pathname={pathname}
   locale={locale}
   ogImagePath="/og/changelog.png"
-  version={latest?.tagName || releases[0]?.tagName}
   extraJsonLd={[changelogJsonLd]}
 >
   <main id="main-content">

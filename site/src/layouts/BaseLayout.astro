@@ -13,7 +13,6 @@ interface Props {
   pathname: string;
   locale?: string;
   ogImagePath?: string;
-  version?: string | null;
   shellClass?: string;
   showAlternates?: boolean;
   extraJsonLd?: Record<string, unknown>[];
@@ -25,7 +24,6 @@ const {
   pathname,
   locale = "ja",
   ogImagePath,
-  version,
   shellClass,
   showAlternates = true,
   extraJsonLd = [],
@@ -100,7 +98,7 @@ const jsonLdGraph = graphLd([
     <div class:list={["page-shell", shellClass]}>
       <SiteHeader currentPath={pathname} />
       <slot />
-      <SiteFooter currentPath={pathname} version={version} />
+      <SiteFooter currentPath={pathname} />
     </div>
     <slot name="body-end" />
   </body>

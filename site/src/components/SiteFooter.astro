@@ -1,12 +1,14 @@
 ---
 import { getT, resolveLocale, interpolate, localizedPath } from "../i18n/index";
+import { latest } from "../data/releases";
 
 interface Props {
   currentPath?: string;
-  version?: string | null;
 }
 
-const { currentPath = "", version = null } = Astro.props;
+const { currentPath = "" } = Astro.props;
+// 版番号はページから渡さず、ここで読む。渡し忘れで表示がページごとに変わらないようにする (#1009)
+const version = latest?.tagName;
 const locale = resolveLocale(Astro);
 const t = getT(locale);
 const repositoryUrl = "https://github.com/keroway/timeline-dsl";
