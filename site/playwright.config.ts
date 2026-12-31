@@ -13,6 +13,11 @@ export default defineConfig({
   retries: 0,
   workers: 1,
   reporter: "list",
+  expect: {
+    // 比率だと fullPage では 1 万ピクセル以上を許容し、数字 1 文字の差を
+    // 見逃すため、絶対値で指定する (#1004)
+    toHaveScreenshot: { maxDiffPixels: 0 },
+  },
   use: {
     baseURL,
     trace: "off",

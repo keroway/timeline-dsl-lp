@@ -1,4 +1,5 @@
 import { expect, test } from "playwright/test";
+import { freezeVolatileText } from "./freeze-volatile";
 
 const THEMES = [
   { name: "light", colorScheme: "light" as const, highContrast: false },
@@ -42,9 +43,9 @@ for (const theme of THEMES) {
     // このページ高では stitched fullPage capture のたびに合計高さが数px 前後し、
     // 20000ms(3回程度の再試行)では収束しないことがある(#727)。再試行回数を
     // 増やして収束を待てるよう timeout を延長する。
+    await freezeVolatileText(page);
     await expect(page).toHaveScreenshot(`changelog-${theme.name}.png`, {
       fullPage: true,
-      maxDiffPixelRatio: 0.01,
       timeout: 60000,
     });
   });

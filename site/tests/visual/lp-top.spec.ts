@@ -1,4 +1,5 @@
 import { expect, test } from "playwright/test";
+import { freezeVolatileText } from "./freeze-volatile";
 
 const THEMES = [
   { name: "light", colorScheme: "light" as const, highContrast: false },
@@ -47,9 +48,9 @@ for (const theme of THEMES) {
       await expect(reveal).toHaveCSS("opacity", "1");
     }
 
+    await freezeVolatileText(page);
     await expect(page).toHaveScreenshot(`lp-top-${theme.name}.png`, {
       fullPage: true,
-      maxDiffPixelRatio: 0.01,
     });
   });
 }
