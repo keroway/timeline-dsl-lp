@@ -36,11 +36,26 @@ export async function freezeVolatileText(page: Page) {
 
   // Changelog: 版番号、リリース名、公開日、取得日
   if ((await page.locator(".release-item").count()) > 0) {
+    await keepOldestReleases(page.locator(".release-item"));
     await replaceText(page.locator(".release-version"), "v0.0.0");
     await replaceText(page.locator(".release-item-header h3"), "v0.0.0");
     await replaceText(page.locator(".release-item-header time"), "2000-01-01");
     await replaceText(page.locator("p.release-meta"), "2000-01-01");
   }
+}
+
+const KEPT_RELEASES = 10;
+
+/**
+ * リリースが増えると項目数とページ高が変わるため、古い側の固定件数だけを撮る (#1013)。
+ * 新しいリリースは先頭に並ぶので、末尾側は同期しても変わらない。
+ */
+async function keepOldestReleases(items: Locator) {
+  // 取り除く対象が 0 件なら、セレクタかデータが想定と変わっている
+  expect(await items.count()).toBeGreaterThan(KEPT_RELEASES);
+  await items.evaluateAll((elements, kept) => {
+    for (const element of elements.slice(0, -kept)) element.remove();
+  }, KEPT_RELEASES);
 }
 
 // 対象が見つからなければ失敗させ、セレクタが古くなったことに気づけるようにする
