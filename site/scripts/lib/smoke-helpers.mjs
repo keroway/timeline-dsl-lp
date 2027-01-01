@@ -236,6 +236,35 @@ export function findCanonicalProblems(html, path, origin) {
   return problems;
 }
 
+// head 内の title と meta name="description" が各 1 件で空でないかを判定する純粋関数（#1033）。
+// 本文の SVG の title、コメントや script 内の文字列、og:description は数えない。
+export function findHeadMetadataProblems(html) {
+  const visible = html.replace(
+    /<!--[\s\S]*?-->|<(script|style|textarea)\b[^>]*>[\s\S]*?<\/\1\s*>/gi,
+    ""
+  );
+  const head = /<head\b[^>]*>([\s\S]*?)<\/head\s*>/i.exec(visible)?.[1];
+  if (head === undefined) return ["head 要素がありません"];
+  const titles = [
+    ...head.matchAll(/<title\b[^>]*>([\s\S]*?)<\/title\s*>/gi),
+  ].map((match) => match[1]);
+  const descriptions = extractTagAttributes(head, "meta")
+    .filter((attrs) => attrs.get("name")?.toLowerCase() === "description")
+    .map((attrs) => attrs.get("content") ?? "");
+  const problems = [];
+  for (const [label, values] of [
+    ["title", titles],
+    ["meta description", descriptions],
+  ]) {
+    if (values.length !== 1) {
+      problems.push(`${label} が ${values.length} 個です`);
+    } else if (values[0].trim() === "") {
+      problems.push(`${label} が空です`);
+    }
+  }
+  return problems;
+}
+
 // og:image の meta content 自体が期待パス image を指すかを判定する純粋関数（#877）。
 // twitter:image やコメント内の一致では成功させない。origin は本番固定なので pathname で比較する。
 // 返す path は画像取得に使う（参照が解決できなければ undefined）。

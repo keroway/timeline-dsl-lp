@@ -11,6 +11,7 @@ import {
   assertStatus,
   DEFAULT_BASE_URL,
   findCanonicalProblems,
+  findHeadMetadataProblems,
   findHreflangProblems,
   findJsonLdProblems,
   findLlmsBodyProblems,
@@ -46,6 +47,7 @@ async function smokeSeo(rootUrl) {
     const problems = [
       ...findHreflangProblems(html, path, PRODUCTION_ORIGIN),
       ...findCanonicalProblems(html, path, PRODUCTION_ORIGIN),
+      ...findHeadMetadataProblems(html),
     ];
     if (problems.length > 0) {
       throw new Error(`${path} ${problems.join(" / ")}`);
@@ -56,6 +58,9 @@ async function smokeSeo(rootUrl) {
   );
   console.log(
     `canonical / og:url: self URL confirmed on ${HREFLANG_PATHS.length} pages. ✓`
+  );
+  console.log(
+    `title / meta description: exactly one non-empty each on ${HREFLANG_PATHS.length} pages. ✓`
   );
 
   for (const { path, required } of JSONLD_TARGETS) {
