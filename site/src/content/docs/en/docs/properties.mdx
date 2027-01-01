@@ -66,6 +66,7 @@ lane "Han" as han { kind dynasty; order 20; }
 | `as <id>` | Optional | Internal identifier. If omitted, a slug is auto-generated from the label                                                   |
 | `kind`    | Optional | Classification (known values: `custom` / `dynasty` / `person` / `country` / `event`). Use `custom` for your own categories |
 | `order`   | Optional | Initial display order (integer). Smaller values appear higher                                                              |
+| `color`   | Optional | Lane display color (v2.0.0+). A hex color or simple CSS color keyword. If omitted, a palette color is assigned by position |
 
 ## group
 
@@ -105,9 +106,9 @@ Shared options you can add inside the `{ ... }` of `event` / `span` / `event_ran
 | `origin` | An identifier for the item's origin                                        | `origin imported;`            |
 | `note`   | Supplementary description shown in tooltips, etc.                          | `note "Source memo";`         |
 | `link`   | A reference URL. Only `http://` / `https://` are allowed                   | `link "https://example.com";` |
-| `color`  | A per-item color that takes priority over `color_map` and the lane palette | `color "#3366cc";`            |
+| `color`  | A per-item color; overrides `color_map`, the lane `color`, and the palette | `color "#3366cc";`            |
 
-For the color priority order (`item.color` > `color_map` tag color > lane palette color), see [Styling](/en/docs/styling/).
+For the color priority order (`item.color` > `color_map` tag color > lane `color` > lane palette color), see [Styling](/en/docs/styling/).
 
 ## Next steps
 
