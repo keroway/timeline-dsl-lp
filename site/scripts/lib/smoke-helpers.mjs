@@ -159,35 +159,56 @@ export function findJsonLdProblems(html, required) {
   return problems;
 }
 
-// サイトマップ XML（root は "sitemapindex" か "urlset"）の構造と loc を検査する純粋関数（#1036）。
-// root 直下は sitemap / url 要素だけで、各要素が origin 配下の loc を 1 件持つことを要求する。
-export function findSitemapProblems(xml, root, origin) {
-  const entry = root === "sitemapindex" ? "sitemap" : "url";
+// タグの対応を検査しながら XML を要素の木にする。整形式でなければ undefined。
+// サイトマップに現れない CDATA / DOCTYPE は受け付けない。
+function parseXmlTree(xml) {
   const source = xml
     .replace(/<!--[\s\S]*?-->/g, "")
-    .replace(/<\?xml\b[\s\S]*?\?>/, "")
-    .trim();
-  const inner = new RegExp(
-    `^<${root}(?:\\s[^>]*)?>([\\s\\S]*)</${root}>$`
-  ).exec(source)?.[1];
-  if (inner === undefined) {
+    .replace(/^\s*<\?xml\b[\s\S]*?\?>/, "");
+  const document = { children: [], text: "" };
+  const stack = [document];
+  for (const [, close, name, empty, text, stray] of source.matchAll(
+    /<(\/?)([A-Za-z_][\w:.-]*)(?:\s+[\w:.-]+\s*=\s*(?:"[^"<]*"|'[^'<]*'))*\s*(\/?)>|([^<]+)|(<)/g
+  )) {
+    const parent = stack.at(-1);
+    if (stray !== undefined) return undefined;
+    if (text !== undefined) {
+      parent.text += text;
+    } else if (close) {
+      if (stack.length === 1 || parent.name !== name) return undefined;
+      stack.pop();
+    } else {
+      const node = { name, children: [], text: "" };
+      parent.children.push(node);
+      if (!empty) stack.push(node);
+    }
+  }
+  if (stack.length !== 1 || document.text.trim() !== "") return undefined;
+  return document.children.length === 1 ? document.children[0] : undefined;
+}
+
+// サイトマップ XML（root は "sitemapindex" か "urlset"）の構造と loc を検査する純粋関数（#1036）。
+// root 直下は sitemap / url 要素だけで、各要素が直下に origin 配下の loc を 1 件持つことを要求する。
+export function findSitemapProblems(xml, root, origin) {
+  const entry = root === "sitemapindex" ? "sitemap" : "url";
+  const tree = parseXmlTree(xml);
+  if (tree === undefined) {
+    return { problems: ["XML が整形式ではありません"], locs: [] };
+  }
+  if (tree.name !== root) {
     return { problems: [`root 要素が ${root} ではありません`], locs: [] };
   }
-  const pattern = new RegExp(
-    `<${entry}(?:\\s[^>]*)?>([\\s\\S]*?)</${entry}>`,
-    "g"
-  );
-  const entries = [...inner.matchAll(pattern)].map((match) => match[1]);
+  const entries = tree.children.filter((node) => node.name === entry);
   const problems = [];
   const locs = [];
   if (entries.length === 0) problems.push(`${entry} 要素がありません`);
-  if (inner.replace(pattern, "").trim() !== "") {
+  if (entries.length !== tree.children.length || tree.text.trim() !== "") {
     problems.push(`${root} の直下に ${entry} 以外の内容があります`);
   }
-  for (const body of entries) {
-    const found = [...body.matchAll(/<loc>([^<]*)<\/loc>/g)].map((match) =>
-      match[1].trim()
-    );
+  for (const node of entries) {
+    const found = node.children
+      .filter((child) => child.name === "loc")
+      .map((child) => child.text.trim());
     if (found.length !== 1) {
       problems.push(`${entry} 要素の loc が ${found.length} 個です`);
     } else if (!URL.canParse(found[0]) || new URL(found[0]).origin !== origin) {

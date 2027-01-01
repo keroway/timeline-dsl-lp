@@ -41,6 +41,18 @@ describe("sitemap checks (#1036)", () => {
     ["unexpected content", urlset(`${origin}/`).replace("<url>", "x<url>")],
     ["foreign origin", urlset("http://127.0.0.1:4321/")],
     ["relative loc", urlset("/docs/")],
+    [
+      "loc inside CDATA",
+      `<urlset><url><![CDATA[<loc>${origin}/</loc>]]></url></urlset>`,
+    ],
+    [
+      "unclosed element",
+      `<urlset><url><broken><loc>${origin}/</loc></url></urlset>`,
+    ],
+    [
+      "nested loc",
+      `<urlset><url><image><loc>${origin}/</loc></image></url></urlset>`,
+    ],
   ])("rejects %s", (_label, xml) => {
     expect(
       findSitemapProblems(xml, "urlset", origin).problems.length
