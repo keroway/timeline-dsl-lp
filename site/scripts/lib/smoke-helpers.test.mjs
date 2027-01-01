@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   assertContentType,
   findCanonicalProblems,
+  findHeadMetadataProblems,
   findHreflangProblems,
   findJsonLdProblems,
   findLlmsBodyProblems,
@@ -143,6 +144,54 @@ describe("findCanonicalProblems (#1029)", () => {
     expect(
       findCanonicalProblems(page(JA) + page(JA), "/docs/", ORIGIN)
     ).toEqual(["canonical が 2 個です", "og:url が 2 個です"]);
+  });
+});
+
+describe("findHeadMetadataProblems (#1033)", () => {
+  const TITLE = "<title>概要</title>";
+  const DESC = '<meta name="description" content="説明"/>';
+  const page = (head, body = "") =>
+    `<html><head>${head}</head><body>${body}</body></html>`;
+
+  it("各 1 件で空でなければ受理する", () => {
+    expect(findHeadMetadataProblems(page(TITLE + DESC))).toEqual([]);
+  });
+
+  it("欠落を拒否し、本文の SVG title とコメントと og:description は数えない", () => {
+    const head = `<!--${TITLE}${DESC}--><meta property="og:description" content="x"/>`;
+    const body = `<svg><title>図</title></svg>${DESC}`;
+    expect(findHeadMetadataProblems(page(head, body))).toEqual([
+      "title が 0 個です",
+      "meta description が 0 個です",
+    ]);
+  });
+
+  it("script 内の文字列は数えない", () => {
+    const script = `<script>const s = '${TITLE}${DESC}';</script>`;
+    expect(findHeadMetadataProblems(page(TITLE + DESC + script))).toEqual([]);
+  });
+
+  it("重複を拒否する", () => {
+    expect(findHeadMetadataProblems(page((TITLE + DESC).repeat(2)))).toEqual([
+      "title が 2 個です",
+      "meta description が 2 個です",
+    ]);
+  });
+
+  it.each([
+    '<title> </title><meta name="description" content="  "/>',
+    '<title></title><meta name="description"/>',
+  ])("空白のみ・空を拒否する: %s", (head) => {
+    expect(findHeadMetadataProblems(page(head))).toEqual([
+      "title が空です",
+      "meta description が空です",
+    ]);
+  });
+
+  it("head が無ければ拒否する", () => {
+    expect(findHeadMetadataProblems(TITLE + DESC)).toEqual([
+      "head 要素がありません",
+    ]);
   });
 });
 
