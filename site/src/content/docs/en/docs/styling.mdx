@@ -64,7 +64,7 @@ The SVG itself also embeds base styles equivalent to the default theme (colors f
 
 ### Common Item Properties
 
-An item's fill color is determined in this order: `item.color` (the DSL's `color "...";`) > the `color_map` tag color > the lane palette color. `color` only accepts hex colors (`#RGB`, `#RGBA`, `#RRGGBB`, `#RRGGBBAA`) or simple CSS color keywords.
+An item's fill color is determined in this order: `item.color` (the DSL's `color "...";`) > the `color_map` tag color > the lane `color` (the color set on the DSL's `lane`) > the lane palette color. `color` only accepts hex colors (`#RGB`, `#RGBA`, `#RRGGBB`, `#RRGGBBAA`) or simple CSS color keywords.
 
 | Class                                             | Target                                                                 | Main Properties                                                               |
 | ------------------------------------------------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
