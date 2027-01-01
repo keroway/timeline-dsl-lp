@@ -214,6 +214,28 @@ export function findHreflangProblems(html, path, origin) {
   return problems;
 }
 
+// canonical と og:url が、そのページ自身の URL（origin + path）を各 1 件指すかを判定する純粋関数（#1029）。
+export function findCanonicalProblems(html, path, origin) {
+  const expected = new URL(path, origin).href;
+  const canonicals = extractTagAttributes(html, "link")
+    .filter((attrs) => attrs.get("rel") === "canonical")
+    .map((attrs) => attrs.get("href"));
+  const problems = [];
+  for (const [label, values] of [
+    ["canonical", canonicals],
+    ["og:url", extractMetaContents(html, "property", "og:url")],
+  ]) {
+    if (values.length !== 1) {
+      problems.push(`${label} が ${values.length} 個です`);
+    } else if (values[0] !== expected) {
+      problems.push(
+        `${label} が ${values[0] ?? "(href なし)"} です（期待 ${expected}）`
+      );
+    }
+  }
+  return problems;
+}
+
 // og:image の meta content 自体が期待パス image を指すかを判定する純粋関数（#877）。
 // twitter:image やコメント内の一致では成功させない。origin は本番固定なので pathname で比較する。
 // 返す path は画像取得に使う（参照が解決できなければ undefined）。
