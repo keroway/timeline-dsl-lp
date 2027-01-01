@@ -159,6 +159,52 @@ export function findJsonLdProblems(html, required) {
   return problems;
 }
 
+// サイトマップ XML（root は "sitemapindex" か "urlset"）の構造と loc を検査する純粋関数（#1036）。
+// root 直下は sitemap / url 要素だけで、各要素が origin 配下の loc を 1 件持つことを要求する。
+export function findSitemapProblems(xml, root, origin) {
+  const entry = root === "sitemapindex" ? "sitemap" : "url";
+  const source = xml
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/<\?xml\b[\s\S]*?\?>/, "")
+    .trim();
+  const inner = new RegExp(
+    `^<${root}(?:\\s[^>]*)?>([\\s\\S]*)</${root}>$`
+  ).exec(source)?.[1];
+  if (inner === undefined) {
+    return { problems: [`root 要素が ${root} ではありません`], locs: [] };
+  }
+  const pattern = new RegExp(
+    `<${entry}(?:\\s[^>]*)?>([\\s\\S]*?)</${entry}>`,
+    "g"
+  );
+  const entries = [...inner.matchAll(pattern)].map((match) => match[1]);
+  const problems = [];
+  const locs = [];
+  if (entries.length === 0) problems.push(`${entry} 要素がありません`);
+  if (inner.replace(pattern, "").trim() !== "") {
+    problems.push(`${root} の直下に ${entry} 以外の内容があります`);
+  }
+  for (const body of entries) {
+    const found = [...body.matchAll(/<loc>([^<]*)<\/loc>/g)].map((match) =>
+      match[1].trim()
+    );
+    if (found.length !== 1) {
+      problems.push(`${entry} 要素の loc が ${found.length} 個です`);
+    } else if (!URL.canParse(found[0]) || new URL(found[0]).origin !== origin) {
+      problems.push(`loc が ${origin} の URL ではありません: ${found[0]}`);
+    } else {
+      locs.push(new URL(found[0]).href);
+    }
+  }
+  return { problems, locs };
+}
+
+// paths のうちサイトマップの loc 一覧に載っていないものを返す（#1036）。
+export function findMissingSitemapPaths(locs, paths, origin) {
+  const listed = new Set(locs);
+  return paths.filter((path) => !listed.has(new URL(path, origin).href));
+}
+
 // HTML コメントと生テキスト要素（script / style / textarea / title）の中身を除いた
 // meta 要素のうち、属性 key=value を持つものの content を全て返す（#877）。
 // jsdom 等の HTML パーサーは import 時に undici のグローバル dispatcher を差し替え、

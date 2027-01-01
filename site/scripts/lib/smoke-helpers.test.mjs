@@ -7,11 +7,57 @@ import {
   findHreflangProblems,
   findJsonLdProblems,
   findLlmsBodyProblems,
+  findMissingSitemapPaths,
   findOgImageProblems,
   findPngProblems,
+  findSitemapProblems,
   findWasmFailureProblems,
   parseArgs,
 } from "./smoke-helpers.mjs";
+
+describe("sitemap checks (#1036)", () => {
+  const origin = "https://example.com";
+  const urlset = (...locs) =>
+    `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="x">${locs
+      .map((loc) => `<url><loc>${loc}</loc></url>`)
+      .join("")}</urlset>`;
+
+  it("accepts an index and a urlset under the origin", () => {
+    const index = `<sitemapindex><sitemap><loc>${origin}/sitemap-0.xml</loc></sitemap></sitemapindex>`;
+    expect(findSitemapProblems(index, "sitemapindex", origin)).toEqual({
+      problems: [],
+      locs: [`${origin}/sitemap-0.xml`],
+    });
+    expect(
+      findSitemapProblems(urlset(`${origin}/`), "urlset", origin).problems
+    ).toEqual([]);
+  });
+
+  it.each([
+    ["empty urlset", urlset()],
+    ["HTML body", "<html><body>Not Found</body></html>"],
+    ["truncated XML", `<urlset><url><loc>${origin}/</loc></url>`],
+    ["url without loc", "<urlset><url></url></urlset>"],
+    ["unexpected content", urlset(`${origin}/`).replace("<url>", "x<url>")],
+    ["foreign origin", urlset("http://127.0.0.1:4321/")],
+    ["relative loc", urlset("/docs/")],
+  ])("rejects %s", (_label, xml) => {
+    expect(
+      findSitemapProblems(xml, "urlset", origin).problems.length
+    ).toBeGreaterThan(0);
+  });
+
+  it("reports catalog paths missing from the sitemap", () => {
+    const { locs } = findSitemapProblems(
+      urlset(`${origin}/docs/`),
+      "urlset",
+      origin
+    );
+    expect(
+      findMissingSitemapPaths(locs, ["/docs/", "/en/docs/"], origin)
+    ).toEqual(["/en/docs/"]);
+  });
+});
 
 const REQ = ['"@type":"Organization"', '"@type":"WebPage"'];
 const ld = (body) => `<script type="application/ld+json">${body}</script>`;
