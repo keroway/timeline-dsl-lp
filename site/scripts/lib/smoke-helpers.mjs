@@ -159,6 +159,73 @@ export function findJsonLdProblems(html, required) {
   return problems;
 }
 
+// タグの対応を検査しながら XML を要素の木にする。整形式でなければ undefined。
+// サイトマップに現れない CDATA / DOCTYPE は受け付けない。
+function parseXmlTree(xml) {
+  const source = xml
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/^\s*<\?xml\b[\s\S]*?\?>/, "");
+  const document = { children: [], text: "" };
+  const stack = [document];
+  for (const [, close, name, empty, text, stray] of source.matchAll(
+    /<(\/?)([A-Za-z_][\w:.-]*)(?:\s+[\w:.-]+\s*=\s*(?:"[^"<]*"|'[^'<]*'))*\s*(\/?)>|([^<]+)|(<)/g
+  )) {
+    const parent = stack.at(-1);
+    if (stray !== undefined) return undefined;
+    if (text !== undefined) {
+      parent.text += text;
+    } else if (close) {
+      if (stack.length === 1 || parent.name !== name) return undefined;
+      stack.pop();
+    } else {
+      const node = { name, children: [], text: "" };
+      parent.children.push(node);
+      if (!empty) stack.push(node);
+    }
+  }
+  if (stack.length !== 1 || document.text.trim() !== "") return undefined;
+  return document.children.length === 1 ? document.children[0] : undefined;
+}
+
+// サイトマップ XML（root は "sitemapindex" か "urlset"）の構造と loc を検査する純粋関数（#1036）。
+// root 直下は sitemap / url 要素だけで、各要素が直下に origin 配下の loc を 1 件持つことを要求する。
+export function findSitemapProblems(xml, root, origin) {
+  const entry = root === "sitemapindex" ? "sitemap" : "url";
+  const tree = parseXmlTree(xml);
+  if (tree === undefined) {
+    return { problems: ["XML が整形式ではありません"], locs: [] };
+  }
+  if (tree.name !== root) {
+    return { problems: [`root 要素が ${root} ではありません`], locs: [] };
+  }
+  const entries = tree.children.filter((node) => node.name === entry);
+  const problems = [];
+  const locs = [];
+  if (entries.length === 0) problems.push(`${entry} 要素がありません`);
+  if (entries.length !== tree.children.length || tree.text.trim() !== "") {
+    problems.push(`${root} の直下に ${entry} 以外の内容があります`);
+  }
+  for (const node of entries) {
+    const found = node.children
+      .filter((child) => child.name === "loc")
+      .map((child) => child.text.trim());
+    if (found.length !== 1) {
+      problems.push(`${entry} 要素の loc が ${found.length} 個です`);
+    } else if (!URL.canParse(found[0]) || new URL(found[0]).origin !== origin) {
+      problems.push(`loc が ${origin} の URL ではありません: ${found[0]}`);
+    } else {
+      locs.push(new URL(found[0]).href);
+    }
+  }
+  return { problems, locs };
+}
+
+// paths のうちサイトマップの loc 一覧に載っていないものを返す（#1036）。
+export function findMissingSitemapPaths(locs, paths, origin) {
+  const listed = new Set(locs);
+  return paths.filter((path) => !listed.has(new URL(path, origin).href));
+}
+
 // HTML コメントと生テキスト要素（script / style / textarea / title）の中身を除いた
 // meta 要素のうち、属性 key=value を持つものの content を全て返す（#877）。
 // jsdom 等の HTML パーサーは import 時に undici のグローバル dispatcher を差し替え、

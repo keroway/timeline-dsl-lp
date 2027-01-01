@@ -15,8 +15,10 @@ import {
   findHreflangProblems,
   findJsonLdProblems,
   findLlmsBodyProblems,
+  findMissingSitemapPaths,
   findOgImageProblems,
   findPngProblems,
+  findSitemapProblems,
   get,
   normalizeBaseUrl,
   parseArgs,
@@ -246,4 +248,40 @@ async function smokeSeo(rootUrl) {
     "robots.txt Sitemap must point to the production origin's sitemap-index.xml"
   );
   console.log("robots.txt: served with User-agent / Sitemap entries. ✓");
+
+  await smokeSitemap(rootUrl);
+}
+
+// robots.txt が指すインデックスと子サイトマップの実体を確認する（#1036）。
+// loc は本番 origin で出力されるため、取得はパスを preview origin に付け替える。
+async function smokeSitemap(rootUrl) {
+  const readSitemap = async (path, root) => {
+    const res = await get(`${rootUrl}${path}`);
+    assertStatus(res, path);
+    const { problems, locs } = findSitemapProblems(
+      await res.text(),
+      root,
+      PRODUCTION_ORIGIN
+    );
+    if (problems.length > 0) {
+      throw new Error(`${path} ${problems.join(" / ")}`);
+    }
+    return locs;
+  };
+
+  const urls = [];
+  for (const child of await readSitemap("/sitemap-index.xml", "sitemapindex")) {
+    urls.push(...(await readSitemap(new URL(child).pathname, "urlset")));
+  }
+  const missing = findMissingSitemapPaths(
+    urls,
+    HREFLANG_PATHS,
+    PRODUCTION_ORIGIN
+  );
+  if (missing.length > 0) {
+    throw new Error(`sitemap is missing catalog pages: ${missing.join(", ")}`);
+  }
+  console.log(
+    `sitemap: ${HREFLANG_PATHS.length} catalog pages listed under the production origin. ✓`
+  );
 }
