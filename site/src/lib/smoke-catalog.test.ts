@@ -9,6 +9,7 @@ import {
   OG_IMAGE_TARGETS,
   STARLIGHT_OG_IMAGE_TARGETS,
 } from "../../scripts/lib/site-routes.mjs";
+import { releases } from "../data/releases";
 
 const DIST_ROOT = join(process.cwd(), "dist");
 
@@ -56,6 +57,55 @@ describe("routesFromEntries", () => {
   });
 });
 
+// 属性の順序や追加クラスに依存せず、class に release-item を持つ article を取り出す。
+// リリース件数と照合するので、抽出できない場合に見出し検査が素通りすることはない。
+function expectReleaseArticles(html: string, releaseCount: number) {
+  const articles = (
+    html.match(/<article\b[^>]*>[\s\S]*?<\/article>/g) ?? []
+  ).filter((article) =>
+    /^<article\b[^>]*?\sclass="(?:[^"]*\s)?release-item(?:\s[^"]*)?"/.test(
+      article
+    )
+  );
+
+  expect(articles).toHaveLength(releaseCount);
+
+  // 各リリース内の見出しは、リリース名の h3 1 件と h4 以下だけ。
+  for (const article of articles) {
+    expect(article.match(/<h[123][\s>]/g)).toEqual([
+      expect.stringMatching(/^<h3/),
+    ]);
+  }
+}
+
+describe("expectReleaseArticles", () => {
+  const article = '<article class="release-item"><h3>v1</h3></article>';
+
+  it("finds articles regardless of attribute order and extra classes", () => {
+    const html =
+      '<article lang="ja" class="card release-item"><h3>v1</h3></article>';
+
+    expect(() => expectReleaseArticles(html, 1)).not.toThrow();
+  });
+
+  it("fails when a release article is missing", () => {
+    expect(() => expectReleaseArticles(article, 2)).toThrow();
+    expect(() => expectReleaseArticles("", 1)).toThrow();
+  });
+
+  it("accepts no articles only when there are no releases", () => {
+    expect(() => expectReleaseArticles("", 0)).not.toThrow();
+    expect(() => expectReleaseArticles(article, 0)).toThrow();
+  });
+
+  it("fails on a heading above h4 inside release notes", () => {
+    const html =
+      '<article class="release-item"><h3>v1</h3><h2>x</h2></article>';
+
+    expect(() => expectReleaseArticles(html, 1)).toThrow();
+  });
+});
+
 describe.skipIf(!hasBuildOutput)("changelog build output", () => {
   const pages = ["changelog/index.html", "en/changelog/index.html"];
   const read = (page: string) => readFileSync(join(DIST_ROOT, page), "utf8");
@@ -66,17 +116,8 @@ describe.skipIf(!hasBuildOutput)("changelog build output", () => {
     expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
   });
 
-  // 各リリース内の見出しは、リリース名の h3 1 件と h4 以下だけ。
-  it.each(pages)("%s keeps release note headings below h3", (page) => {
-    const articles =
-      read(page).match(/<article class="release-item"[\s\S]*?<\/article>/g) ??
-      [];
-
-    for (const article of articles) {
-      expect(article.match(/<h[123][\s>]/g)).toEqual([
-        expect.stringMatching(/^<h3/),
-      ]);
-    }
+  it.each(pages)("%s renders every release with headings below h3", (page) => {
+    expectReleaseArticles(read(page), releases.length);
   });
 });
 
