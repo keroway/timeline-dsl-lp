@@ -86,12 +86,30 @@ export type ChangelogRelease = {
   body: string;
 };
 
+/**
+ * 下線の強調 1 組。語中と `/` の直後は識別子・URL とみなし、空行はまたがない。
+ * 内側に別の開き記号がある組は一致しないので、繰り返し適用して内側から外す。
+ */
+const UNDERSCORE_EMPHASIS =
+  /(?<![\p{L}\p{N}_/])(_{1,3})(?=[^\s_])((?:(?!(?<![\p{L}\p{N}_/])_+[^\s_]|\n[ \t]*\r?\n)[\s\S])+?)(?<=[^\s_])\1(?![\p{L}\p{N}_/])/gu;
+
+function stripUnderscoreEmphasis(text: string): string {
+  const stripped = text.replace(UNDERSCORE_EMPHASIS, "$2");
+  return stripped === text ? text : stripUnderscoreEmphasis(stripped);
+}
+
 /** Markdown 本文から description 用のプレーンテキスト断片を作る（コードブロック・記号を落とす）。 */
 function plainSnippet(markdown: string, max = 280): string {
-  const text = markdown
+  // `-` と `_` は URL や識別子にも現れるので、Markdown 構文の位置でだけ除去する。
+  const blocks = markdown
     .replace(/```[\s\S]*?```/g, " ")
     .replace(/`[^`]*`/g, " ")
-    .replace(/[#>*_~`[\]()|-]/g, " ")
+    .replace(/^[ \t]*(?:>[ \t]*)+/gm, "") // 引用記号（以降の行頭判定より先に外す）
+    .replace(/^(?=.*-)[ \t|:-]+$/gm, "") // 水平線・表の区切り行
+    .replace(/^[ \t]*(?:_[ \t]*){3,}$/gm, "") // 水平線
+    .replace(/^[ \t]*(?:[-+*][ \t]+)+/gm, ""); // リスト記号（入れ子を含む）
+  const text = stripUnderscoreEmphasis(blocks)
+    .replace(/[#>*~`[\]()|]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
   return text.length > max ? `${text.slice(0, max).trimEnd()}…` : text;
