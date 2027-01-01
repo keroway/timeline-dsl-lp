@@ -12,6 +12,8 @@ import {
   findPngProblems,
   findSitemapProblems,
   findWasmFailureProblems,
+  LLMS_FULL_REQUIRED,
+  LLMS_SMALL_REQUIRED,
   parseArgs,
 } from "./smoke-helpers.mjs";
 
@@ -272,6 +274,23 @@ describe("findLlmsBodyProblems (#886)", () => {
       findLlmsBodyProblems("<html><body>Not Found</body></html>", REQUIRED)
     ).toHaveLength(2);
   });
+
+  it.each([
+    ["full", LLMS_FULL_REQUIRED],
+    ["small", LLMS_SMALL_REQUIRED],
+  ])(
+    "%s: 英語版 Docs の概要見出しを行として要求する (#1037)",
+    (_, required) => {
+      const japaneseOnly = `${required[0]}\n\n# 概要\n`;
+      expect(findLlmsBodyProblems(japaneseOnly, required)).toHaveLength(1);
+      expect(
+        findLlmsBodyProblems(`${japaneseOnly}\n## Overview\n`, required)
+      ).toHaveLength(1);
+      expect(
+        findLlmsBodyProblems(`${japaneseOnly}\n# Overview\n`, required)
+      ).toEqual([]);
+    }
+  );
 });
 
 describe("findJsonLdProblems (#871)", () => {
