@@ -91,13 +91,27 @@ export function assertIncludes(value, expected, label) {
   }
 }
 
+// 全文版・要約版の必須内容。冒頭の定型文に加え、日英それぞれの概要見出しを
+// 独立した行として要求し、英語版 Docs の欠落を検出する（#1037）。
+const LLMS_OVERVIEW_HEADINGS = [/^# 概要$/m, /^# Overview$/m];
+export const LLMS_FULL_REQUIRED = [
+  "This is the full developer documentation",
+  ...LLMS_OVERVIEW_HEADINGS,
+];
+export const LLMS_SMALL_REQUIRED = [
+  "This is the abridged developer documentation",
+  ...LLMS_OVERVIEW_HEADINGS,
+];
+
 // llms*.txt の本文が空・エラーページ相当でないことを判定する純粋関数（#886）。
-// 正常な生成物に必ず現れる必須文字列（required）が全て含まれるかを調べ、
-// 欠けているものを問題として返す。空本文は全 required が欠けるため必ず検出される。
+// 正常な生成物に必ず現れる必須の内容（required: 部分一致の文字列か正規表現）が
+// 全てあるかを調べ、欠けているものを問題として返す。空本文は必ず検出される。
 export function findLlmsBodyProblems(body, required) {
   if (body.trim() === "") return ["body is empty"];
   return required
-    .filter((needle) => !body.includes(needle))
+    .filter((needle) =>
+      needle instanceof RegExp ? !needle.test(body) : !body.includes(needle)
+    )
     .map((needle) => `missing: ${needle}`);
 }
 

@@ -20,6 +20,8 @@ import {
   findPngProblems,
   findSitemapProblems,
   get,
+  LLMS_FULL_REQUIRED,
+  LLMS_SMALL_REQUIRED,
   normalizeBaseUrl,
   parseArgs,
 } from "./lib/smoke-helpers.mjs";
@@ -181,23 +183,15 @@ async function smokeSeo(rootUrl) {
   const llmsSmallRes = await get(`${rootUrl}/llms-small.txt`);
   assertStatus(llmsSmallRes, "/llms-small.txt");
   const llmsSmallBody = await llmsSmallRes.text();
-  // 本文消失・エラーページ化を検知する（#886）。必須文字列は正常な生成物から選んだ安定値。
+  // 本文消失・エラーページ化（#886）と英語版の欠落（#1037）を検知する。
   for (const [path, body, required] of [
     [
       "/llms.txt",
       await llmsTxtRes.text(),
       ["# Timeline DSL", "llms-full.txt", "llms-small.txt"],
     ],
-    [
-      "/llms-full.txt",
-      await llmsFullRes.text(),
-      ["This is the full developer documentation", "# 概要"],
-    ],
-    [
-      "/llms-small.txt",
-      llmsSmallBody,
-      ["This is the abridged developer documentation", "# 概要"],
-    ],
+    ["/llms-full.txt", await llmsFullRes.text(), LLMS_FULL_REQUIRED],
+    ["/llms-small.txt", llmsSmallBody, LLMS_SMALL_REQUIRED],
   ]) {
     const problems = findLlmsBodyProblems(body, required);
     if (problems.length > 0) {
