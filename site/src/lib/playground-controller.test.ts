@@ -8,12 +8,14 @@ const loadTdslWasm = vi.fn();
 const checkTdslSource = vi.fn();
 const renderTdslSvgWithOptions = vi.fn();
 const renderTdslHtmlWithOptions = vi.fn();
+const lintTdslSource = vi.fn();
 
 const setTdslWasmMessages = vi.fn();
 
 vi.mock("./tdsl-wasm", () => ({
   loadTdslWasm: (...args: unknown[]) => loadTdslWasm(...args),
   checkTdslSource: (...args: unknown[]) => checkTdslSource(...args),
+  lintTdslSource: (...args: unknown[]) => lintTdslSource(...args),
   renderTdslSvgWithOptions: (...args: unknown[]) =>
     renderTdslSvgWithOptions(...args),
   renderTdslHtmlWithOptions: (...args: unknown[]) =>
@@ -128,6 +130,8 @@ beforeEach(() => {
   loadTdslWasm.mockReset();
   loadTdslWasm.mockResolvedValue({ status: "ready", api: {} });
   checkTdslSource.mockReset();
+  lintTdslSource.mockReset();
+  lintTdslSource.mockResolvedValue([]);
   renderTdslSvgWithOptions.mockReset();
   renderTdslHtmlWithOptions.mockReset();
   setTdslWasmMessages.mockReset();
@@ -247,6 +251,32 @@ describe("initPlayground runPlayground の状態分岐", () => {
     expect(renderTdslSvgWithOptions).toHaveBeenCalledOnce();
   });
 
+  it("lint の error は診断に出しつつ、プレビューは描画する", async () => {
+    const dom = setupDom();
+    checkTdslSource.mockResolvedValue([]);
+    lintTdslSource.mockResolvedValue([
+      {
+        severity: "error",
+        message: "label must not be empty",
+        line: 3,
+        col: 0,
+      },
+    ]);
+    renderTdslSvgWithOptions.mockResolvedValue(
+      '<svg xmlns="http://www.w3.org/2000/svg"></svg>'
+    );
+
+    initPlayground();
+
+    await vi.waitFor(() => {
+      expect(dom.root.getAttribute("data-playground-state")).toBe("warn");
+    });
+    expect(dom.diagnosticsMeta.textContent).toBe(
+      "エラー 1 件 / 警告 0 件 / 情報 0 件"
+    );
+    expect(renderTdslSvgWithOptions).toHaveBeenCalledOnce();
+  });
+
   it("error があれば error 状態になり描画は実行しない", async () => {
     const dom = setupDom();
     checkTdslSource.mockResolvedValue([
@@ -260,6 +290,7 @@ describe("initPlayground runPlayground の状態分岐", () => {
     });
     expect(dom.status.textContent).toBe(MSGS.statusError);
     expect(renderTdslSvgWithOptions).not.toHaveBeenCalled();
+    expect(lintTdslSource).not.toHaveBeenCalled();
   });
 
   it("info-only 診断（error も warning も無い）なら ready 状態になり描画は実行する", async () => {

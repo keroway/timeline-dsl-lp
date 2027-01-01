@@ -17,6 +17,15 @@ import { LinkButton } from "@astrojs/starlight/components";
 
 エディタに `.tdsl` を入力すると、自動的に構文チェックが走ります。エラーや警告は画面下部の診断パネルに行番号と詳細メッセージとして表示されます。
 
+構文チェックでエラーが無い場合は、次の lint の指摘も追加で表示します。
+
+- `invalid_calendar_date` — 実在しない日付（例: `2024-02-30`）
+- `empty_label` — 空のラベル
+- `invalid_tags` — 不正なタグ（重複など）
+- `unused_lane` — どこからも参照されない lane
+
+これらの lint の指摘は、エラー扱いのものがあってもプレビューの描画を止めません。`missing_id` など他の lint ルールは Playground では表示しないため、CLI の `tdsl lint` で確認してください。
+
 ### SVG プレビュー
 
 検証が通ると、右パネルに年表の SVG が描画されます。コードを変更するたびにプレビューも更新されます。
