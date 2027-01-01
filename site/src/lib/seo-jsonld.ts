@@ -91,7 +91,15 @@ function plainSnippet(markdown: string, max = 280): string {
   const text = markdown
     .replace(/```[\s\S]*?```/g, " ")
     .replace(/`[^`]*`/g, " ")
-    .replace(/[#>*_~`[\]()|-]/g, " ")
+    // `-` と `_` は URL や識別子にも現れるので、Markdown 構文の位置でだけ除去する。
+    .replace(/^(?=.*-)[ \t|:-]+$/gm, " ") // 水平線・表の区切り行
+    .replace(/^[ \t]*(?:_[ \t]*){3,}$/gm, " ") // 水平線
+    .replace(/^[ \t]*(?:>[ \t]*)*[-+][ \t]+/gm, " ") // リスト記号
+    .replace(
+      /(?<![^\s([*（「])(_{1,3})(?=\S)(.*?\S)\1(?![\p{L}\p{N}_/])/gu,
+      "$2"
+    ) // 強調
+    .replace(/[#>*~`[\]()|]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
   return text.length > max ? `${text.slice(0, max).trimEnd()}…` : text;

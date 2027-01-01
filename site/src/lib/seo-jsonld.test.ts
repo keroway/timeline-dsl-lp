@@ -139,6 +139,34 @@ describe("changelogLd", () => {
     expect(String(parts[0].description)).toBe("Features added");
   });
 
+  it("本文中のハイフンと下線を保ち、Markdown 構文の記号だけを落とす", () => {
+    const ld = changelogLd({
+      siteUrl: SITE_URL,
+      pathname: "/changelog/",
+      locale: "ja",
+      releases: [
+        {
+          ...releases[0],
+          body: [
+            "## What's Changed",
+            "* check TAP_BUMP_TOKEN in https://github.com/keroway/timeline-dsl/pull/1029",
+            "- __bold__ and _em_ (_note_)",
+            "> - quoted item",
+            "",
+            "---",
+            "___",
+            "| a | b |",
+            "|---|:-:|",
+          ].join("\r\n"),
+        },
+      ],
+    });
+    const parts = ld.hasPart as Array<Record<string, unknown>>;
+    expect(parts[0].description).toBe(
+      "What's Changed check TAP_BUMP_TOKEN in https://github.com/keroway/timeline-dsl/pull/1029 bold and em note quoted item a b"
+    );
+  });
+
   it("name 未指定なら tagName を、body 空なら description を省く", () => {
     const ld = changelogLd({
       siteUrl: SITE_URL,
