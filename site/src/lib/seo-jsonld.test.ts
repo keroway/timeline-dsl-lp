@@ -167,6 +167,27 @@ describe("changelogLd", () => {
     );
   });
 
+  it.each([
+    ["> ---", undefined],
+    ["> ___", undefined],
+    ["* - item", "item"],
+    ["- - item", "item"],
+    ["_outer __inner__ outer_", "outer inner outer"],
+    ["Fix:_em_", "Fix:em"],
+    ["_first\nsecond_", "first second"],
+    ["_first\r\n\r\nsecond_", "_first second_"],
+    ["keep _unused and snake_case_name", "keep _unused and snake_case_name"],
+  ])("Markdown の本文 %j を %j にする", (body, expected) => {
+    const ld = changelogLd({
+      siteUrl: SITE_URL,
+      pathname: "/changelog/",
+      locale: "ja",
+      releases: [{ ...releases[0], body }],
+    });
+    const parts = ld.hasPart as Array<Record<string, unknown>>;
+    expect(parts[0].description).toBe(expected);
+  });
+
   it("name 未指定なら tagName を、body 空なら description を省く", () => {
     const ld = changelogLd({
       siteUrl: SITE_URL,
