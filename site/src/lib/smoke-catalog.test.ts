@@ -116,9 +116,14 @@ describe.skipIf(!hasBuildOutput)("changelog build output", () => {
     expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
   });
 
-  it.each(pages)("%s renders every release with headings below h3", (page) => {
-    expectReleaseArticles(read(page), releases.length);
-  });
+  // `test:unit` は build より先に走り、残っている dist はリリースデータより古いことが
+  // あるため、そこでは照合しない。build の末尾（と直接実行）では必ず照合する。
+  it.skipIf(process.env.npm_lifecycle_event === "test:unit").each(pages)(
+    "%s renders every release with headings below h3",
+    (page) => {
+      expectReleaseArticles(read(page), releases.length);
+    }
+  );
 });
 
 // Cloudflare の 404-page は最も近い階層の 404.html を返すため、言語ごとに 1 件必要。
