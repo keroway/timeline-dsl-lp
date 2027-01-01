@@ -17,6 +17,15 @@ The [Playground](/en/playground/) is a tool that lets you edit `.tdsl` files in 
 
 As you type `.tdsl` in the editor, syntax checking runs automatically. Errors and warnings are displayed in the diagnostics panel at the bottom of the screen, with line numbers and detailed messages.
 
+When the syntax check reports no errors, the following lint findings are added as well.
+
+- `invalid_calendar_date` — a date that does not exist (e.g. `2024-02-30`)
+- `empty_label` — an empty label
+- `invalid_tags` — invalid tags (such as duplicates)
+- `unused_lane` — a lane that nothing refers to
+
+These lint findings never stop the preview from rendering, even those reported as errors. Other lint rules such as `missing_id` are not shown in the Playground; check them with `tdsl lint` in the CLI.
+
 ### SVG preview
 
 When validation passes, an SVG rendering of the timeline is shown in the right panel. The preview updates every time you change the code.

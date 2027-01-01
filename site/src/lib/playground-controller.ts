@@ -12,6 +12,7 @@ import {
 } from "./playground-share";
 import {
   checkTdslSource,
+  lintTdslSource,
   loadTdslWasm,
   renderTdslHtmlWithOptions,
   renderTdslSvgWithOptions,
@@ -86,7 +87,11 @@ export function buildDiagnosticsFragment(
 
     const location = document.createElement("strong");
     location.textContent =
-      item.line > 0 ? `${item.line}:${item.col}` : msgs.diagnosticsGlobal;
+      item.line <= 0
+        ? msgs.diagnosticsGlobal
+        : item.col > 0
+          ? `${item.line}:${item.col}`
+          : String(item.line);
 
     const message = document.createElement("p");
     message.textContent = item.message;
@@ -566,13 +571,16 @@ export function initPlayground(): void {
         throw new Error(loaded.message, { cause: loaded.cause });
       }
 
-      const result = await checkTdslSource(source);
+      const checked = await checkTdslSource(source);
       if (runId !== latestRunId) return;
 
-      const hasErrors = result.some(
+      const hasErrors = checked.some(
         (item: TdslDiagnostic) => item.severity === "error"
       );
-      renderDiagnostics(result);
+      // lint の error はプレビューを止めないので、hasErrors には含めない。
+      const linted = hasErrors ? [] : await lintTdslSource(source, checked);
+      if (runId !== latestRunId) return;
+      renderDiagnostics([...checked, ...linted]);
 
       if (hasErrors) {
         setStatus(msgs.statusError, "error");
@@ -590,9 +598,9 @@ export function initPlayground(): void {
         return;
       }
 
-      const hasWarnings = result.some(
-        (item: TdslDiagnostic) => item.severity === "warning"
-      );
+      const hasWarnings =
+        linted.length > 0 ||
+        checked.some((item: TdslDiagnostic) => item.severity === "warning");
       const renderScale = parseFloat(scaleSelect?.value ?? "0");
       const renderOptions: TdslSvgRenderOptions = {
         showEventLabels: showEventLabels.getShowEventLabels(),

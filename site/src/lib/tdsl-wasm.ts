@@ -33,6 +33,7 @@ export interface TdslWasmApi {
     options: TdslSvgRenderOptions
   ): string;
   checkSource(source: string): TdslDiagnostic[];
+  lintSource(source: string, checked: TdslDiagnostic[]): TdslDiagnostic[];
 }
 
 export type TdslWasmLoadResult =
@@ -67,6 +68,7 @@ interface RawTdslWasmModule {
     opts: RawJsRenderOptions
   ): string;
   check_source(source: string): string;
+  lint_source(source: string): string;
   JsRenderOptions: new () => RawJsRenderOptions;
 }
 
@@ -117,6 +119,27 @@ export async function checkTdslSource(
   }
 
   return loaded.api.checkSource(source);
+}
+
+/**
+ * Lint findings to show on top of `checked` (the `checkTdslSource` result).
+ * Never throws for a lint failure: the preview must not depend on lint.
+ */
+export async function lintTdslSource(
+  source: string,
+  checked: TdslDiagnostic[]
+): Promise<TdslDiagnostic[]> {
+  const loaded = await loadTdslWasm();
+  if (loaded.status !== "ready") {
+    return [toDiagnostic(loaded.message)];
+  }
+
+  try {
+    return loaded.api.lintSource(source, checked);
+  } catch (cause) {
+    console.error("Failed to lint Playground source", cause);
+    return [toDiagnostic("WASM lint failed.", cause)];
+  }
 }
 
 export async function renderTdslSvg(
@@ -216,6 +239,9 @@ async function loadTdslWasmModule(): Promise<TdslWasmLoadResult> {
         checkSource(source) {
           return parseDiagnostics(rawModule.check_source(source));
         },
+        lintSource(source, checked) {
+          return parseLintDiagnostics(rawModule.lint_source(source), checked);
+        },
       },
     };
   } catch (cause) {
@@ -243,6 +269,74 @@ export function parseDiagnostics(raw: string): TdslDiagnostic[] {
       toDiagnostic("WASM diagnostic response could not be parsed.", cause),
     ];
   }
+}
+
+// 表示する lint code。missing_id は組み込みサンプルの大半に出るため含めない（#1024）。
+const SHOWN_LINT_CODES = new Set([
+  "invalid_calendar_date",
+  "empty_label",
+  "invalid_tags",
+  "unused_lane",
+]);
+
+interface TdslLintIssue {
+  code: string;
+  severity: "error" | "warning";
+  line: number;
+  message: string;
+}
+
+function isLintIssue(value: unknown): value is TdslLintIssue {
+  if (!value || typeof value !== "object") {
+    return false;
+  }
+
+  const item = value as Record<string, unknown>;
+  return (
+    typeof item.code === "string" &&
+    (item.severity === "error" || item.severity === "warning") &&
+    typeof item.line === "number" &&
+    typeof item.message === "string"
+  );
+}
+
+/** `lint_source` の応答を診断に変換する。lint は列を返さないので col は 0。 */
+export function parseLintDiagnostics(
+  raw: string,
+  checked: TdslDiagnostic[] = []
+): TdslDiagnostic[] {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (cause) {
+    return [toDiagnostic("WASM lint response could not be parsed.", cause)];
+  }
+  if (!Array.isArray(parsed)) {
+    return [toDiagnostic("WASM lint response was not an array.")];
+  }
+
+  const valid = parsed.filter(isLintIssue);
+  const shown = valid
+    .filter(
+      (issue) =>
+        SHOWN_LINT_CODES.has(issue.code) &&
+        !checked.some(
+          (item) => item.line === issue.line && item.message === issue.message
+        )
+    )
+    .map(({ severity, message, line }) => ({
+      severity,
+      message,
+      line,
+      col: 0,
+    }));
+
+  return valid.length === parsed.length
+    ? shown
+    : [
+        ...shown,
+        toDiagnostic("WASM lint response contained malformed entries."),
+      ];
 }
 
 export function isDiagnostic(value: unknown): value is TdslDiagnostic {
