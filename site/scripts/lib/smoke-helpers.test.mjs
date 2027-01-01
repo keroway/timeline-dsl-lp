@@ -2,6 +2,7 @@ import { crc32, deflateSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import {
   assertContentType,
+  findCanonicalProblems,
   findHreflangProblems,
   findJsonLdProblems,
   findLlmsBodyProblems,
@@ -100,6 +101,48 @@ describe("findHreflangProblems (#957)", () => {
     expect(
       findHreflangProblems(`<!--${page(JA, EN, JA)}-->`, "/docs/", ORIGIN)
     ).toHaveLength(3);
+  });
+});
+
+describe("findCanonicalProblems (#1029)", () => {
+  const ORIGIN = "https://example.com";
+  const canonical = (href) => `<link rel="canonical" href="${href}"/>`;
+  const ogUrl = (content) => `<meta property="og:url" content="${content}"/>`;
+  const page = (url) => canonical(url) + ogUrl(url);
+  const JA = `${ORIGIN}/docs/`;
+  const EN = `${ORIGIN}/en/docs/`;
+
+  it.each([
+    ["/docs/", JA],
+    ["/en/docs/", EN],
+  ])("%s が自身の URL を指せば受理する", (path, url) => {
+    expect(findCanonicalProblems(page(url), path, ORIGIN)).toEqual([]);
+  });
+
+  it("英語ページが日本語 URL を指すと拒否する", () => {
+    expect(findCanonicalProblems(page(JA), "/en/docs/", ORIGIN)).toEqual([
+      `canonical が ${JA} です（期待 ${EN}）`,
+      `og:url が ${JA} です（期待 ${EN}）`,
+    ]);
+  });
+
+  it("両タグが同じ誤ったパスを指すと拒否する", () => {
+    expect(
+      findCanonicalProblems(page(`${ORIGIN}/wrong/`), "/docs/", ORIGIN)
+    ).toHaveLength(2);
+  });
+
+  it("欠落を拒否する", () => {
+    expect(findCanonicalProblems("", "/docs/", ORIGIN)).toEqual([
+      "canonical が 0 個です",
+      "og:url が 0 個です",
+    ]);
+  });
+
+  it("重複を拒否する", () => {
+    expect(
+      findCanonicalProblems(page(JA) + page(JA), "/docs/", ORIGIN)
+    ).toEqual(["canonical が 2 個です", "og:url が 2 個です"]);
   });
 });
 
