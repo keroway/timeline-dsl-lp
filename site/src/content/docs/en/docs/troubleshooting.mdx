@@ -86,13 +86,13 @@ If you are intentionally narrowing the displayed range, these can be ignored. Ot
 
 ## Errors/warnings for unknown `unit` / `kind`
 
-From v1.23.0 onwards, specifying an unknown value for `timeline.unit` (anything other than `year` / `month` / `day` / `hour` / `minute`) is an error (previously it silently fell back to `year`). An unknown `lane` `kind` produces a warning instead, since `kind` is meant for free-form classification.
+From v1.23.0 onwards, specifying an unknown value for `timeline.unit` (anything other than `year` / `month` / `day` / `hour` / `minute` / `second`) is an error (previously it silently fell back to `year`). `second` is accepted from v1.27.0 onwards. An unknown `lane` `kind` produces a warning instead, since `kind` is meant for free-form classification.
 
 ```sh
 tdsl check sample.tdsl
 ```
 
-Fix `unit` to one of `year` / `month` / `day` / `hour` / `minute`. Use `kind custom;` if you want to make a custom classification explicit.
+Fix `unit` to one of `year` / `month` / `day` / `hour` / `minute` / `second`. Use `kind custom;` if you want to make a custom classification explicit.
 
 ## Errors/warnings from `--chart-pagination`
 

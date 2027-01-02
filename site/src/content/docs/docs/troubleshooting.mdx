@@ -86,13 +86,13 @@ v1.23.0 以降、`event` / `span` / `event_range` が `timeline.range` の外に
 
 ## 未知の `unit` / `kind` でエラー・警告が出る
 
-v1.23.0 以降、`timeline.unit` に未知の値（`year` / `month` / `day` / `hour` / `minute` 以外）を指定するとエラーになります（従来は無診断で `year` にフォールバックしていました）。`lane` の `kind` に未知の値を指定した場合は警告（W204）になりますが、`kind` は自由分類のためビルドは継続します。
+v1.23.0 以降、`timeline.unit` に未知の値（`year` / `month` / `day` / `hour` / `minute` / `second` 以外）を指定するとエラーになります（従来は無診断で `year` にフォールバックしていました）。`second` を指定できるのは v1.27.0 以降です。`lane` の `kind` に未知の値を指定した場合は警告（W204）になりますが、`kind` は自由分類のためビルドは継続します。
 
 ```sh
 tdsl check sample.tdsl
 ```
 
-`unit` のタイプミスは `year` / `month` / `day` / `hour` / `minute` のいずれかに修正してください。`kind` は独自分類であることを明示したい場合 `kind custom;` を使います。
+`unit` のタイプミスは `year` / `month` / `day` / `hour` / `minute` / `second` のいずれかに修正してください。`kind` は独自分類であることを明示したい場合 `kind custom;` を使います。
 
 ## `--chart-pagination` でエラー・警告が出る
 

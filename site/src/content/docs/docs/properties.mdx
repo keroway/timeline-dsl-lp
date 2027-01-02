@@ -37,7 +37,7 @@ timeline "中国王朝年表" {
 | `title`     | 任意 | 年表の表示タイトル                                                                  |
 | `unit`      | 任意 | 時間単位。`year` / `month` / `day` / `hour` / `minute` / `second`。未知の値はエラー |
 | `range`     | 任意 | 表示範囲。`開始..終了` の形式。負の値は紀元前                                       |
-| `calendar`  | 任意 | 暦法。`proleptic_gregorian` 等                                                      |
+| `calendar`  | 任意 | 暦法。指定できるのは `proleptic_gregorian` のみで、省略時も同じ                     |
 | `color_map` | 任意 | タグ→色のマッピング。`タグ名: "#16進数カラーコード";` の形式で複数定義可能          |
 
 `unit` に `hour` / `minute` / `second` を指定すると、日単位より細かい時刻軸として描画されます（時分秒の目盛りは密度に応じて自動間引きされます）。
