@@ -18,21 +18,11 @@ describe("getSiteUrl", () => {
 
 describe("formatDate", () => {
   it("ja ロケールで ja-JP 整形する", () => {
-    const expected = new Intl.DateTimeFormat("ja-JP", {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    }).format(new Date("2026-06-12"));
-    expect(formatDate("2026-06-12", "ja")).toBe(expected);
+    expect(formatDate("2026-06-12", "ja")).toBe("2026年6月12日");
   });
 
   it("en ロケールで en-US 整形する", () => {
-    const expected = new Intl.DateTimeFormat("en-US", {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    }).format(new Date("2026-06-12"));
-    expect(formatDate("2026-06-12", "en")).toBe(expected);
+    expect(formatDate("2026-06-12", "en")).toBe("June 12, 2026");
   });
 
   it("日付境界は UTC 基準で固定される（実行環境の TZ に依存しない）", () => {
