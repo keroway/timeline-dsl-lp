@@ -330,6 +330,28 @@ describe("initA11yMenu", () => {
     expect(loadSettings().highContrast).toBe(false);
   });
 
+  it("保存に失敗した変更は、次に保存できたときにまとめて書き込む (#1048)", () => {
+    vi.spyOn(Storage.prototype, "setItem").mockImplementationOnce(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+    const { menu, textSizeInput } = setupMenu();
+    const highContrastInput = mustQuery<HTMLInputElement>(
+      menu,
+      "[data-a11y-high-contrast]"
+    );
+    initA11yMenu({ toggleSelector: ".a11y-toggle", menuId: "a11y-menu" });
+
+    highContrastInput.checked = true;
+    highContrastInput.dispatchEvent(new Event("change"));
+    textSizeInput.value = "large";
+    textSizeInput.dispatchEvent(new Event("change"));
+
+    expect(JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "{}")).toEqual({
+      highContrast: true,
+      textSize: "large",
+    });
+  });
+
   it("2 組あるとき、片方の変更がもう片方のフォームに反映され、後続の変更で失われない", () => {
     localStorage.clear();
     const set = (id: string) => `

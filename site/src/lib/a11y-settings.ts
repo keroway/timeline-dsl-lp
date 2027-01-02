@@ -80,15 +80,17 @@ function readStored(): Record<string, unknown> {
 
 // ユーザーが明示的に変更したキーだけを保存する。保存していないキーは
 // loadSettings が OS 設定で補うため、後から OS 側を変えても追従する。
-export function saveSettings(changed: Partial<A11ySettings>): void {
+export function saveSettings(changed: Partial<A11ySettings>): boolean {
   try {
     localStorage.setItem(
       SETTINGS_KEY,
       JSON.stringify({ ...readStored(), ...changed })
     );
+    return true;
   } catch {
     // ストレージが利用不可・容量超過でも、呼び出し元は in-memory の設定で
     // メニュー操作を継続できるようにする（永続化だけを諦める）。
+    return false;
   }
 }
 
@@ -218,17 +220,30 @@ export function initA11yMenu({
   applySettings(currentSettings);
   syncForm(currentSettings);
 
+  // 保存に失敗した変更。次に保存できたときにまとめて書き込む。
+  let unsaved: Partial<A11ySettings> = {};
+
+  interface ChangeDetail {
+    settings: A11ySettings;
+    unsaved: Partial<A11ySettings>;
+  }
+
   // 同じページに複数のメニューがあるとき、片方の変更をもう片方の状態とフォームへ反映する。
   document.addEventListener(SETTINGS_CHANGE_EVENT, (e) => {
-    currentSettings = (e as CustomEvent<A11ySettings>).detail;
+    const detail = (e as CustomEvent<ChangeDetail>).detail;
+    currentSettings = detail.settings;
+    unsaved = detail.unsaved;
     syncForm(currentSettings);
   });
 
   function commit(next: A11ySettings, changed: Partial<A11ySettings>) {
-    saveSettings(changed);
+    const pending = { ...unsaved, ...changed };
+    const saved = saveSettings(pending);
     applySettings(next);
     document.dispatchEvent(
-      new CustomEvent<A11ySettings>(SETTINGS_CHANGE_EVENT, { detail: next })
+      new CustomEvent<ChangeDetail>(SETTINGS_CHANGE_EVENT, {
+        detail: { settings: next, unsaved: saved ? {} : pending },
+      })
     );
   }
 
