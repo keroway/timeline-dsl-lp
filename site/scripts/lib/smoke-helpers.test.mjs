@@ -1,8 +1,10 @@
 import { crc32, deflateSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
+import { DOCS_MD_PATHS } from "./site-routes.mjs";
 import {
   assertContentType,
   findCanonicalProblems,
+  findDocsMdProblems,
   findHeadMetadataProblems,
   findHreflangProblems,
   findJsonLdProblems,
@@ -291,6 +293,44 @@ describe("findLlmsBodyProblems (#886)", () => {
       ).toEqual([]);
     }
   );
+});
+
+describe("findDocsMdProblems (#1041)", () => {
+  const page = (body) => async () => new Response(body);
+  const valid = "---\ntitle: Overview\n---\n\n本文\n";
+
+  it("日英 40 件が対象で、ルートは /docs.md と /en/docs.md", () => {
+    expect(DOCS_MD_PATHS).toHaveLength(40);
+    expect(DOCS_MD_PATHS).toContain("/docs.md");
+    expect(DOCS_MD_PATHS).toContain("/en/docs.md");
+    expect(DOCS_MD_PATHS.filter((p) => p.startsWith("/en/"))).toHaveLength(20);
+  });
+
+  it("全件が frontmatter の title を持てば問題なし", async () => {
+    expect(await findDocsMdProblems(DOCS_MD_PATHS, page(valid))).toEqual([]);
+  });
+
+  it("英語ページの欠落を検出する", async () => {
+    const fetchPage = async (path) =>
+      path === "/en/docs/faq.md"
+        ? new Response("Not Found", { status: 404 })
+        : new Response(valid);
+    expect(await findDocsMdProblems(DOCS_MD_PATHS, fetchPage)).toEqual([
+      "/en/docs/faq.md returned HTTP 404",
+    ]);
+  });
+
+  it.each([
+    ["本文にだけ title: がある", "---\ndescription: x\n---\ntitle: body\n"],
+    ["frontmatter が無い", "title: body\n"],
+    ["frontmatter が先頭に無い", "text\n---\ntitle: x\n---\n"],
+    ["title が空", "---\ntitle:\ndescription: x\n---\n"],
+    ["title が空文字列", '---\ntitle: ""\n---\n'],
+  ])("%s本文を拒否する", async (_label, body) => {
+    expect(await findDocsMdProblems(["/docs.md"], page(body))).toEqual([
+      "/docs.md has no non-empty frontmatter title",
+    ]);
+  });
 });
 
 describe("findJsonLdProblems (#871)", () => {

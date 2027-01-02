@@ -1,5 +1,6 @@
 import { PRODUCTION_ORIGIN } from "../src/lib/site.ts";
 import {
+  DOCS_MD_PATHS,
   HREFLANG_PATHS,
   JSONLD_TARGETS,
   OG_IMAGE_TARGETS,
@@ -11,6 +12,7 @@ import {
   assertStatus,
   DEFAULT_BASE_URL,
   findCanonicalProblems,
+  findDocsMdProblems,
   findHeadMetadataProblems,
   findHreflangProblems,
   findJsonLdProblems,
@@ -211,16 +213,16 @@ async function smokeSeo(rootUrl) {
       "/llms-small.txt must not include the excluded en/docs/deployment page (# Site Deployment)"
     );
   }
-  const docsMdRes = await get(`${rootUrl}/docs/quick-start.md`);
-  assertStatus(docsMdRes, "/docs/quick-start.md");
-  const docsMdBody = await docsMdRes.text();
-  assertIncludes(
-    docsMdBody,
-    "title:",
-    "/docs/quick-start.md must include frontmatter title"
+  console.log("llms.txt / llms-full.txt / llms-small.txt: served. ✓");
+
+  const docsMdProblems = await findDocsMdProblems(DOCS_MD_PATHS, (path) =>
+    get(`${rootUrl}${path}`)
   );
+  if (docsMdProblems.length > 0) {
+    throw new Error(`docs *.md: ${docsMdProblems.join(" / ")}`);
+  }
   console.log(
-    "llms.txt / llms-full.txt / llms-small.txt / docs *.md: served. ✓"
+    `docs *.md: served with frontmatter title on ${DOCS_MD_PATHS.length} pages. ✓`
   );
 
   const robotsRes = await get(`${rootUrl}/robots.txt`);
