@@ -65,12 +65,32 @@ export function loadSettings(): A11ySettings {
   }
 }
 
-export function saveSettings(settings: A11ySettings): void {
+function readStored(): Record<string, unknown> {
   try {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    const parsed: unknown = JSON.parse(
+      localStorage.getItem(SETTINGS_KEY) ?? "null"
+    );
+    return parsed && typeof parsed === "object"
+      ? (parsed as Record<string, unknown>)
+      : {};
+  } catch {
+    return {};
+  }
+}
+
+// ユーザーが明示的に変更したキーだけを保存する。保存していないキーは
+// loadSettings が OS 設定で補うため、後から OS 側を変えても追従する。
+export function saveSettings(changed: Partial<A11ySettings>): boolean {
+  try {
+    localStorage.setItem(
+      SETTINGS_KEY,
+      JSON.stringify({ ...readStored(), ...changed })
+    );
+    return true;
   } catch {
     // ストレージが利用不可・容量超過でも、呼び出し元は in-memory の設定で
     // メニュー操作を継続できるようにする（永続化だけを諦める）。
+    return false;
   }
 }
 
@@ -200,17 +220,30 @@ export function initA11yMenu({
   applySettings(currentSettings);
   syncForm(currentSettings);
 
+  // 保存に失敗した変更。次に保存できたときにまとめて書き込む。
+  let unsaved: Partial<A11ySettings> = {};
+
+  interface ChangeDetail {
+    settings: A11ySettings;
+    unsaved: Partial<A11ySettings>;
+  }
+
   // 同じページに複数のメニューがあるとき、片方の変更をもう片方の状態とフォームへ反映する。
   document.addEventListener(SETTINGS_CHANGE_EVENT, (e) => {
-    currentSettings = (e as CustomEvent<A11ySettings>).detail;
+    const detail = (e as CustomEvent<ChangeDetail>).detail;
+    currentSettings = detail.settings;
+    unsaved = detail.unsaved;
     syncForm(currentSettings);
   });
 
-  function commit(next: A11ySettings) {
-    saveSettings(next);
+  function commit(next: A11ySettings, changed: Partial<A11ySettings>) {
+    const pending = { ...unsaved, ...changed };
+    const saved = saveSettings(pending);
     applySettings(next);
     document.dispatchEvent(
-      new CustomEvent<A11ySettings>(SETTINGS_CHANGE_EVENT, { detail: next })
+      new CustomEvent<ChangeDetail>(SETTINGS_CHANGE_EVENT, {
+        detail: { settings: next, unsaved: saved ? {} : pending },
+      })
     );
   }
 
@@ -274,7 +307,7 @@ export function initA11yMenu({
     input?.addEventListener("change", () => {
       const prev = currentSettings;
       const next: A11ySettings = { ...prev, [key]: input.checked };
-      commit(next);
+      commit(next, { [key]: input.checked });
       if (prev[key] !== next[key]) {
         announce(menu, getMessage(next));
       }
@@ -303,7 +336,7 @@ export function initA11yMenu({
       ? textSizeInput.value
       : "normal";
     const next = { ...prev, textSize: newSize };
-    commit(next);
+    commit(next, { textSize: newSize });
     if (prev.textSize !== next.textSize) {
       announce(menu, msgs.textSize(next.textSize));
     }

@@ -32,6 +32,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -287,6 +288,68 @@ describe("initA11yMenu", () => {
     const root = document.documentElement;
     expect(root.getAttribute("data-a11y-text-size")).toBe("large");
     expect(root.getAttribute("data-a11y-contrast")).toBe("high");
+  });
+
+  it("変更していない項目は保存せず、後から変わった OS 設定に追従する (#1048)", () => {
+    const { textSizeInput } = setupMenu();
+    initA11yMenu({ toggleSelector: ".a11y-toggle", menuId: "a11y-menu" });
+
+    textSizeInput.value = "large";
+    textSizeInput.dispatchEvent(new Event("change"));
+
+    expect(JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "{}")).toEqual({
+      textSize: "large",
+    });
+    stubMatchMedia({ [REDUCE]: true, [CONTRAST]: true });
+    expect(loadSettings()).toEqual({
+      reducedMotion: true,
+      highContrast: true,
+      textSize: "large",
+      textSpacing: false,
+    });
+  });
+
+  it("明示的に変更した項目は、別の項目を変更しても保存値が残る (#1048)", () => {
+    stubMatchMedia({ [CONTRAST]: true });
+    const { menu, textSizeInput } = setupMenu();
+    const highContrastInput = mustQuery<HTMLInputElement>(
+      menu,
+      "[data-a11y-high-contrast]"
+    );
+    initA11yMenu({ toggleSelector: ".a11y-toggle", menuId: "a11y-menu" });
+
+    highContrastInput.checked = false;
+    highContrastInput.dispatchEvent(new Event("change"));
+    textSizeInput.value = "large";
+    textSizeInput.dispatchEvent(new Event("change"));
+
+    expect(JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "{}")).toEqual({
+      highContrast: false,
+      textSize: "large",
+    });
+    expect(loadSettings().highContrast).toBe(false);
+  });
+
+  it("保存に失敗した変更は、次に保存できたときにまとめて書き込む (#1048)", () => {
+    vi.spyOn(Storage.prototype, "setItem").mockImplementationOnce(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+    const { menu, textSizeInput } = setupMenu();
+    const highContrastInput = mustQuery<HTMLInputElement>(
+      menu,
+      "[data-a11y-high-contrast]"
+    );
+    initA11yMenu({ toggleSelector: ".a11y-toggle", menuId: "a11y-menu" });
+
+    highContrastInput.checked = true;
+    highContrastInput.dispatchEvent(new Event("change"));
+    textSizeInput.value = "large";
+    textSizeInput.dispatchEvent(new Event("change"));
+
+    expect(JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "{}")).toEqual({
+      highContrast: true,
+      textSize: "large",
+    });
   });
 
   it("2 組あるとき、片方の変更がもう片方のフォームに反映され、後続の変更で失われない", () => {
