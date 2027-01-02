@@ -133,10 +133,36 @@ describe("changelogLd", () => {
       url: "https://github.com/keroway/timeline-dsl/releases/tag/v1.14.0",
       inLanguage: "en",
     });
-    // description は markdown 記号・コードブロック・インラインコードを落とした
-    // プレーンテキスト（`tdsl fmt` は inline code として丸ごと除去される）
+    // description は markdown 記号とコードブロックを落としたプレーンテキスト
+    // （インラインコードは囲みだけ外す）
     expect(String(parts[0].description)).not.toMatch(/[`#]/);
-    expect(String(parts[0].description)).toBe("Features added");
+    expect(String(parts[0].description)).toBe("Features tdsl fmt added");
+  });
+
+  it("v3.0.0 の移行手順に含まれるインラインコードの中身を残す", () => {
+    const ld = changelogLd({
+      siteUrl: SITE_URL,
+      pathname: "/changelog/",
+      locale: "ja",
+      releases: [
+        {
+          ...releases[0],
+          body: [
+            "## v3.0.0 — compatibility and migration",
+            "",
+            "This major release includes changes that require migration:",
+            "",
+            "- CSV tags use `|` separators and reversible escaping; commas are retained inside tags. Update CSV producers and consumers together.",
+            "- Rust callers constructing `SourceSpan` literals must add `end_line` (for example, `None`). JSON IR keeps the field optional.",
+          ].join("\r\n"),
+        },
+      ],
+    });
+    const parts = ld.hasPart as Array<Record<string, unknown>>;
+    expect(parts[0].description).toContain("CSV tags use | separators");
+    expect(parts[0].description).toContain(
+      "constructing SourceSpan literals must add end_line"
+    );
   });
 
   it("本文中のハイフンと下線を保ち、Markdown 構文の記号だけを落とす", () => {
@@ -177,6 +203,10 @@ describe("changelogLd", () => {
     ["_first\nsecond_", "first second"],
     ["_first\r\n\r\nsecond_", "_first second_"],
     ["keep _unused and snake_case_name", "keep _unused and snake_case_name"],
+    ["`__init__` and `a[0] > *p`", "__init__ and a[0] > *p"],
+    ["`` a ` b ``", "a ` b"],
+    ["> use `a\n> b`", "use a b"],
+    ["lone ` tick\n\nnext `x`", "lone tick next x"],
   ])("Markdown の本文 %j を %j にする", (body, expected) => {
     const ld = changelogLd({
       siteUrl: SITE_URL,
