@@ -207,6 +207,7 @@ describe("changelogLd", () => {
     ["`` a ` b ``", "a ` b"],
     ["> use `a\n> b`", "use a b"],
     ["lone ` tick\n\nnext `x`", "lone tick next x"],
+    ["literal \uE0000\uE000 then `x`", "literal \uE0000\uE000 then x"],
   ])("Markdown の本文 %j を %j にする", (body, expected) => {
     const ld = changelogLd({
       siteUrl: SITE_URL,

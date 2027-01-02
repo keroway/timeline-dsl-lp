@@ -114,15 +114,22 @@ function plainSnippet(markdown: string, max = 320): string {
     .replace(/^(?=.*-)[ \t|:-]+$/gm, "") // 水平線・表の区切り行
     .replace(/^[ \t]*(?:_[ \t]*){3,}$/gm, "") // 水平線
     .replace(/^[ \t]*(?:[-+*][ \t]+)+/gm, ""); // リスト記号（入れ子を含む）
-  // 私用領域の文字で挟んだ番号へ退避し、記号を落とした後で戻す。
+  // 本文に無い私用領域の文字で挟んだ番号へ退避し、記号を落とした後で戻す。
+  let mark = "\uE000";
+  while (blocks.includes(mark)) {
+    mark = String.fromCharCode(mark.charCodeAt(0) + 1);
+  }
   const codes: string[] = [];
   const masked = blocks.replace(
     INLINE_CODE,
-    (_, _fence, code: string) => `\uE000${codes.push(code) - 1}\uE000`
+    (_, _fence, code: string) => `${mark}${codes.push(code) - 1}${mark}`
   );
   const text = stripUnderscoreEmphasis(masked)
     .replace(/[#>*~`[\]()|]/g, " ")
-    .replace(/\uE000(\d+)\uE000/g, (_, index) => codes[Number(index)] ?? "")
+    .replace(
+      new RegExp(`${mark}(\\d+)${mark}`, "g"),
+      (_, index) => codes[Number(index)] ?? ""
+    )
     .replace(/\s+/g, " ")
     .trim();
   return text.length > max ? `${text.slice(0, max).trimEnd()}…` : text;
