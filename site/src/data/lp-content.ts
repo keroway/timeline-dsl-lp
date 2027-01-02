@@ -74,8 +74,16 @@ export function getFeatures(locale: Locale): Feature[] {
         command: "tdsl check source.tdsl",
         diagnostics: [
           { tone: "ok", label: "ok", text: "parsed 24 events / 4 lanes" },
-          { tone: "warn", label: "warn", text: "duplicate label at 1905" },
-          { tone: "error", label: "error", text: "unknown lane: source" },
+          {
+            tone: "warn",
+            label: "warn",
+            text: 'Span "meiji" has start (1912) > end (1868)',
+          },
+          {
+            tone: "error",
+            label: "error",
+            text: "Unknown lane reference: source",
+          },
         ],
       },
     },
