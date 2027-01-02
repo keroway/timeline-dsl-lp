@@ -13,7 +13,7 @@ faqs:
   - question: "紀元前の年はどう書きますか？"
     answer: "負の整数で表現します。例えば紀元前 206 年は -206、紀元前 221 年は -221 です。range の開始にも負の整数が使えます。"
   - question: "lane（レーン）を複数定義できますか？"
-    answer: "lane 宣言を複数並べるだけです。order でレーンの表示順を制御できます（数値が小さいほど上に表示）。kind は分類ラベルで、dynasty・person・nation などを自由に指定できます。"
+    answer: "lane 宣言を複数並べるだけです。order でレーンの表示順を制御できます（数値が小さいほど上に表示）。kind は分類ラベルで、dynasty・person・country・event・custom を指定できます。それ以外の値は警告 W204 になるため、独自の分類には custom を使います。"
   - question: "CSV から取り込めますか？"
     answer: "tdsl import-csv が使えます。CSV は UTF-8 で、lane,type,start,end,time,label,tags,id のヘッダー行が必要です。任意で source / origin 列も追加でき、tdsl export-csv が出力する10列CSVをそのまま取り込めます。"
   - question: "CI では何を実行すべきですか？"
@@ -74,7 +74,7 @@ lane "漢" as han     { kind dynasty; order 20; }
 lane "三国" as sanguo { kind dynasty; order 30; }
 ```
 
-`kind` は分類ラベルで、`dynasty`（王朝）・`person`（人物）・`nation`（国）などを自由に指定できます。`as` で内部 ID を明示しない場合、ラベルから ASCII スラッグが自動生成されます（日本語ラベルのみの場合は `lane_1`、`lane_2`... のように自動採番されます）。
+`kind` は分類ラベルで、`dynasty`（王朝）・`person`（人物）・`country`（国）・`event`・`custom` を指定できます。それ以外の値は警告 W204 になるため、独自の分類には `custom` を使います。`as` で内部 ID を明示しない場合、ラベルから ASCII スラッグが自動生成されます（日本語ラベルのみの場合は `lane_1`、`lane_2`... のように自動採番されます）。
 
 ## CSVから取り込めますか？
 
