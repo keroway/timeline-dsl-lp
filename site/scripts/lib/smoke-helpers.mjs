@@ -115,6 +115,29 @@ export function findLlmsBodyProblems(body, required) {
     .map((needle) => `missing: ${needle}`);
 }
 
+// paths の Docs Markdown を全件取得し、200 であることと、先頭の frontmatter に
+// 空でない title があることを調べて問題を返す（#1041）。本文内の title: は数えない。
+export async function findDocsMdProblems(paths, fetchPage) {
+  const problems = [];
+  for (const path of paths) {
+    const res = await fetchPage(path);
+    if (!res.ok) {
+      problems.push(`${path} returned HTTP ${res.status}`);
+      continue;
+    }
+    const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---\r?$/m.exec(
+      await res.text()
+    );
+    const title =
+      frontmatter?.index === 0 &&
+      /^title:[ \t]*(.*?)[ \t\r]*$/m.exec(frontmatter[1])?.[1];
+    if (!title || title === '""' || title === "''") {
+      problems.push(`${path} has no non-empty frontmatter title`);
+    }
+  }
+  return problems;
+}
+
 // 受信 HTML の application/ld+json script 要素を JSON として解析し、required
 // （'"@type":"Organization"' 形式）の @type が実ノードに存在するかを判定する純粋関数（#871）。
 // script 要素なし・JSON 構文不正・HTML コメント内だけの @type は問題として返す。

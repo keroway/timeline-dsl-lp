@@ -587,5 +587,13 @@ export const STARLIGHT_OG_IMAGE_TARGETS = _CATALOG
   .filter((r) => r.ogImage && r.ogImageEngine === "starlight")
   .map((r) => ({ path: r.path, image: r.ogImage }));
 
+/**
+ * Docs の Markdown 出力（starlight-md-txt）確認対象のパス一覧（#1041）。
+ * 末尾スラッシュを .md に置き換える（ルートは /docs.md と /en/docs.md）。
+ */
+export const DOCS_MD_PATHS = STARLIGHT_OG_IMAGE_TARGETS.map((r) =>
+  r.path.replace(/\/$/, ".md")
+);
+
 /** a11y WCAG 2.1 AA 巡回対象のパス一覧 */
 export const A11Y_PAGES = _CATALOG.filter((r) => r.a11y).map((r) => r.path);
